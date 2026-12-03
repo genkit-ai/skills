@@ -6,7 +6,8 @@ description: >-
   integrate LLMs into Dart/Flutter applications. Don't use for Genkit in
   JavaScript/TypeScript, Go, or Python.
 metadata:
-  version: "1.0.0"
+  version: "1.0.1"
+  publisher: google
   category: AiAndMachineLearning
 ---
 

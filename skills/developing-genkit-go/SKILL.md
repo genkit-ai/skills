@@ -7,7 +7,8 @@ description: >-
   prompts, streaming, tool calling, or model providers. Don't use for Genkit in
   JavaScript/TypeScript, Python, or Dart.
 metadata:
-  version: "1.0.0"
+  version: "1.0.1"
+  publisher: google
   category: AiAndMachineLearning
 ---
 
