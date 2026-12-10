@@ -59,7 +59,7 @@ WRAP_TOKEN_RE = re.compile(r"(?:(`+)(?:(?!\1).)+\1|\[[^\]]*\]\([^)]*\)|[^\s])+")
 YAML_KEY_VALUE_RE = re.compile(r"^[a-zA-Z0-9_-]+: ", re.MULTILINE)
 INLINE_CODE_RE = re.compile(r"(`+)(?:(?!\1).)+\1")
 CURL_PIPE_SH_RE = re.compile(
-    r"\b(?:curl|wget)\b(?!.*cli\.genkit\.dev).*?\|\s*(?:sudo\s+)?(?:ba)?sh\b"
+    r"\b(?:curl|wget)\b.*?\|\s*(?:sudo\s+)?(?:ba)?sh\b"
 )
 LOCAL_ANCHOR_LINK_RE = re.compile(r"\[[^\]]+\]\((?!https?://|mailto:)([^)]*#[^)]+)\)")
 CAUTION_RE = re.compile(r"\bCaution:")

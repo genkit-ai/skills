@@ -2,8 +2,8 @@
 
 - [Project Setup](#project-setup): Lines 10-27
 - [Initialization](#initialization): Lines 29-95
-- [Genkit CLI](#genkit-cli): Lines 97-144
-- [Import Paths](#import-paths): Lines 146-155
+- [Genkit CLI](#genkit-cli): Lines 97-178
+- [Import Paths](#import-paths): Lines 180-189
 
 ---
 
@@ -100,8 +100,42 @@ The Genkit CLI provides a local Developer UI for running flows, tracing
 executions, and inspecting model interactions.
 
 **Install:**
+
+Install via npm when Node.js is available, or download a versioned standalone
+binary and verify its SHA-256 checksum against the GitHub Release `SHA256SUMS`
+before installing into `$HOME/.local/bin` (ensure `$HOME/.local/bin` is on your
+`PATH`). On Windows, use npm or download `genkit.exe` from the versioned
+release. Do not pipe remote scripts into a shell or use `sudo` unless explicitly
+requested:
+
 ```bash
-curl -sL cli.genkit.dev | bash
+# Via npm:
+npm install -g genkit-cli
+
+# Or download and verify a versioned standalone binary (user-local, no sudo):
+(
+  set -euo pipefail
+  VERSION="1.46.0" # check https://github.com/genkit-ai/genkit/releases for latest
+  PLATFORM="linux-x64" # or linux-arm64, darwin-arm64, darwin-x64
+  TMP_DIR=$(mktemp -d)
+  trap 'rm -rf "$TMP_DIR"' EXIT
+  cd "$TMP_DIR"
+  curl -fsSLo "genkit-${PLATFORM}" "https://storage.googleapis.com/genkit-assets-cli/prod/${PLATFORM}/v${VERSION}/genkit"
+  curl -fsSLo SHA256SUMS "https://github.com/genkit-ai/genkit/releases/download/genkit-cli@${VERSION}/SHA256SUMS"
+  if command -v sha256sum >/dev/null 2>&1; then
+    grep "[ *]genkit-${PLATFORM}$" SHA256SUMS | sha256sum -c -
+  else
+    grep "[ *]genkit-${PLATFORM}$" SHA256SUMS | shasum -a 256 -c -
+  fi
+  mkdir -p "$HOME/.local/bin"
+  mv "genkit-${PLATFORM}" "$HOME/.local/bin/genkit"
+  chmod +x "$HOME/.local/bin/genkit"
+)
+
+# Or download, inspect, and run the user-local installer (verifies SHA-256):
+# curl -fsSL https://cli.genkit.dev -o install_genkit.sh
+# less install_genkit.sh
+# bash install_genkit.sh
 ```
 
 **Verify:**
