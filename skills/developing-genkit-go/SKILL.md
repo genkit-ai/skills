@@ -136,8 +136,41 @@ stdin/stdout work without issues. Running the app directly (`go run .`) skips
 trace capture, so you're debugging blind. Check install with `genkit --version`.
 
 **Installation:**
+
+Prefer npm when Node.js is available, or download a versioned standalone binary
+and verify its SHA-256 checksum before installing into `$HOME/.local/bin` (make
+sure `$HOME/.local/bin` is on your `PATH`). On Windows, use npm or download
+`genkit.exe` from the versioned release. Do not pipe remote scripts into a shell
+or invoke `sudo` unless explicitly requested by the user:
+
 ```bash
-curl -sL cli.genkit.dev | bash
+# Via npm (recommended when Node.js is available):
+npm install -g genkit-cli
+# Or run without a global install (prefix every genkit command):
+# npx genkit-cli start -- go run .
+
+# Or download a versioned standalone binary (linux-x64, linux-arm64, darwin-x64,
+# darwin-arm64) and verify its SHA-256 checksum against GitHub Release SHA256SUMS:
+(
+  set -euo pipefail
+  VERSION="1.46.0" # check https://github.com/genkit-ai/genkit/releases for latest
+  PLATFORM="linux-x64" # or linux-arm64, darwin-arm64, darwin-x64
+  TMP_DIR=$(mktemp -d)
+  trap 'rm -rf "$TMP_DIR"' EXIT
+  cd "$TMP_DIR"
+  curl -fsSLo "genkit-${PLATFORM}" "https://storage.googleapis.com/genkit-assets-cli/prod/${PLATFORM}/v${VERSION}/genkit"
+  curl -fsSLo SHA256SUMS "https://github.com/genkit-ai/genkit/releases/download/genkit-cli@${VERSION}/SHA256SUMS"
+  # On macOS, replace `sha256sum -c -` with `shasum -a 256 -c -`
+  grep " genkit-${PLATFORM}$" SHA256SUMS | sha256sum -c -
+  mkdir -p "$HOME/.local/bin"
+  mv "genkit-${PLATFORM}" "$HOME/.local/bin/genkit"
+  chmod +x "$HOME/.local/bin/genkit"
+)
+
+# Or download, review, and run the user-local installer (verifies SHA-256, no sudo):
+# curl -fsSL https://cli.genkit.dev -o install_genkit.sh
+# less install_genkit.sh
+# bash install_genkit.sh
 ```
 
 **Primary pattern (default):** prefix `genkit start --` to your normal run

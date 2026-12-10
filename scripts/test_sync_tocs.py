@@ -130,14 +130,15 @@ class TestSyncTocs(unittest.TestCase):
             "## `{{variable}}` Sent Literally\n\n"
             "See [bad](other.md#bad--anchor).\n\n"
             "- Install: `curl -LsSf https://astral.sh/uv/install.sh | sh`\n"
-            "- Allowed native CLI: `curl -sL cli.genkit.dev | bash`\n",
+            "- Disallowed piped native CLI: `curl -sL cli.genkit.dev | bash`\n"
+            "- Allowed download without pipe: `curl -fsSL https://cli.genkit.dev -o install_genkit.sh`\n",
             encoding="utf-8",
         )
         errs = check_hygiene_for_file(extra_lint)
         self.assertEqual(sum("LINK_ID" in e for e in errs), 3, errs)
         self.assertEqual(sum("LIST_NO_LINE" in e for e in errs), 1, errs)
         self.assertEqual(sum("WHITESPACE_LINES" in e for e in errs), 1, errs)
-        self.assertEqual(sum("CURL_PIPE_SH" in e for e in errs), 1, errs)
+        self.assertEqual(sum("CURL_PIPE_SH" in e for e in errs), 2, errs)
 
     def test_frontmatter_validation(self):
         valid = "---\nname: demo\ndescription: >-\n Para 1.\n\n Para 2.\n---\n"
