@@ -171,8 +171,11 @@ npm install -g genkit-cli
   cd "$TMP_DIR"
   curl -fsSLo "genkit-${PLATFORM}" "https://storage.googleapis.com/genkit-assets-cli/prod/${PLATFORM}/v${VERSION}/genkit"
   curl -fsSLo SHA256SUMS "https://github.com/genkit-ai/genkit/releases/download/genkit-cli@${VERSION}/SHA256SUMS"
-  # On macOS, replace `sha256sum -c -` with `shasum -a 256 -c -`
-  grep " genkit-${PLATFORM}$" SHA256SUMS | sha256sum -c -
+  if command -v sha256sum >/dev/null 2>&1; then
+    grep "[ *]genkit-${PLATFORM}$" SHA256SUMS | sha256sum -c -
+  else
+    grep "[ *]genkit-${PLATFORM}$" SHA256SUMS | shasum -a 256 -c -
+  fi
   mkdir -p "$HOME/.local/bin"
   mv "genkit-${PLATFORM}" "$HOME/.local/bin/genkit"
   chmod +x "$HOME/.local/bin/genkit"
