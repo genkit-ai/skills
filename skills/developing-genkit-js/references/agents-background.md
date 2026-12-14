@@ -10,11 +10,11 @@ and returns a `snapshotId` **immediately**, keeps processing, then updates the
 snapshot to a terminal status (`completed` / `failed` / `aborted` / `expired`).
 The client polls for completion and can abort.
 
-- [Define the agent (store required)](#define-the-agent-store-required): Lines 21-54
-- [Server-side: detach and wait](#server-side-detach-and-wait): Lines 56-74
-- [Resume a failed or aborted task](#resume-a-failed-or-aborted-task): Lines 76-91
-- [Client-side: detach, poll, and abort](#client-side-detach-poll-and-abort): Lines 93-133
-- [Status values](#status-values): Lines 135-155
+- [Define the agent (store required)](#define-the-agent-store-required): Lines 21-50
+- [Server-side: detach and wait](#server-side-detach-and-wait): Lines 52-70
+- [Resume a failed or aborted task](#resume-a-failed-or-aborted-task): Lines 72-87
+- [Client-side: detach, poll, and abort](#client-side-detach-poll-and-abort): Lines 89-129
+- [Status values](#status-values): Lines 131-151
 
 ---
 
@@ -32,25 +32,21 @@ export const backgroundAgent = ai.defineAgent({
 });
 ```
 
-Expose its companion actions so the client can poll/abort (see
-[agents.md](agents.md#serve-an-agent-over-http)):
+Serve the agent with `genkitRouter` from `genkit/beta/http` — `.addAgent(...)`
+automatically mounts `/backgroundAgent`, `/backgroundAgent/getSnapshot`,
+`/backgroundAgent/waitForSnapshot`, and `/backgroundAgent/abort` (see
+[agents-deployment.md](agents-deployment.md)):
 
 ```ts
-app.post('/api/backgroundAgent', expressHandler(backgroundAgent));
-app.post(
-  '/api/backgroundAgent/getSnapshot',
-  expressHandler(backgroundAgent.getSnapshotDataAction)
+import { genkitRouter } from 'genkit/beta/http';
+import { serve } from 'genkit/http/node';
+
+const api = genkitRouter({ basePath: '/api', cors: true }).addAgent(
+  backgroundAgent,
+  { public: true } // or { contextProvider: bearerAuth }
 );
-app.post(
-  // Optional (genkit >= 1.43.0): lets remoteAgent's task.wait() block on the
-  // server in one request instead of polling getSnapshot.
-  '/api/backgroundAgent/waitForSnapshot',
-  expressHandler(backgroundAgent.waitForSnapshotAction)
-);
-app.post(
-  '/api/backgroundAgent/abort',
-  expressHandler(backgroundAgent.abortAgentAction)
-);
+
+await serve(api, { port: 8080 });
 ```
 
 ## Server-side: detach and wait

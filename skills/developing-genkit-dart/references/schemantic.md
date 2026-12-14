@@ -10,8 +10,8 @@ standard for the `genkit-dart` framework but works independently as well.
 - [Primitive Schemas](#primitive-schemas): Lines 109-122
 - [Union Types (AnyOf)](#union-types-anyof): Lines 124-142
 - [Field Annotations](#field-annotations): Lines 144-165
-- [Recursive Schemas](#recursive-schemas): Lines 167-180
-- [Non-nullable getters throw on partial data](#non-nullable-getters-throw-on-partial-data): Lines 182-190
+- [Recursive Schemas](#recursive-schemas): Lines 167-191
+- [Non-nullable getters throw on partial data](#non-nullable-getters-throw-on-partial-data): Lines 193-201
 
 ---
 
@@ -177,7 +177,18 @@ abstract class $Node {
 }
 ```
 *Note*: `Node.$schema.jsonSchema(useRefs: true)` generates schemas with JSON
-Schema `$ref`.
+Schema `$ref`. When flattening a JSON schema map with `.flatten()`, local JSON
+Pointer `$ref`s (`#` / `#/...`) are inlined by default
+(`FlattenRefStrategy.strict`, which throws `FormatException` on cycles or
+unresolvable refs). Pass `refStrategy: FlattenRefStrategy.keepRecursive` to keep
+recursive `$ref`s and `$defs` (promoting the root definition), or
+`FlattenRefStrategy.bestEffort` to also keep unresolvable refs:
+
+```dart
+final flattened = Node.$schema
+    .jsonSchema(useRefs: true)
+    .flatten(refStrategy: FlattenRefStrategy.keepRecursive);
+```
 
 ## Non-nullable getters throw on partial data
 

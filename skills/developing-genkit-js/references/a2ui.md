@@ -74,19 +74,19 @@ const res = await ai.generate({
 });
 ```
 
-Serve the agent over HTTP with `expressHandler` (see
+Serve the agent over HTTP with `genkitRouter` from `genkit/beta/http` (see
 [Deploying agents](agents-deployment.md)); the browser talks to it with
-`remoteAgent`. `expressHandler` reads the request body, so mount
-`express.json()` before the route or the first turn fails with
-`request.body is undefined`:
+`remoteAgent`:
 
 ```ts
-import { expressHandler } from '@genkit-ai/express';
-import express from 'express';
+import { genkitRouter } from 'genkit/beta/http';
+import { serve } from 'genkit/http/node';
 
-const app = express();
-app.use(express.json()); // required: expressHandler reads req.body
-app.post('/api/uiAgent', expressHandler(uiAgent));
+const api = genkitRouter({ basePath: '/api', cors: true }).addAgent(uiAgent, {
+  public: true, // or { contextProvider: bearerAuth }
+});
+
+await serve(api, { port: 8080 });
 ```
 
 ### Options

@@ -10,20 +10,20 @@ patterns.
 > 2. Install and configure the plugin.
 > 3. Swap the model reference in the code.
 
-- [Basic Text Generation](#basic-text-generation): Lines 22-36
-- [Structured Output](#structured-output): Lines 38-59
-- [Streaming](#streaming): Lines 61-76
-- [Advanced Configuration](#advanced-configuration): Lines 78-115
-- [Multimodal Generation](#multimodal-generation): Lines 117-178
-- [Embeddings](#embeddings): Lines 180-214
+- [Basic Text Generation](#basic-text-generation): Lines 22-51
+- [Structured Output](#structured-output): Lines 53-74
+- [Streaming](#streaming): Lines 76-91
+- [Advanced Configuration](#advanced-configuration): Lines 93-135
+- [Multimodal Generation](#multimodal-generation): Lines 137-252
+- [Embeddings](#embeddings): Lines 254-288
 
 ---
 
 ## Basic Text Generation
 
 ```ts
-import { genkit } from "genkit";
-import { googleAI } from "@genkit-ai/google-genai";
+import { genkit } from 'genkit';
+import { googleAI } from '@genkit-ai/google-genai';
 
 const ai = genkit({
   plugins: [googleAI()],
@@ -32,6 +32,21 @@ const ai = genkit({
 const { text } = await ai.generate({
   model: googleAI.model('gemini-flash-latest'),
   prompt: 'Tell me a story in a pirate accent',
+});
+```
+
+`@genkit-ai/google-genai` also exports a unified `googleGenAI()` plugin that
+targets either backend under the `googlegenai/*` namespace: the Gemini Developer
+API by default, or the Gemini Enterprise Agent Platform with
+`googleGenAI({ enterprise: true })` (or `GOOGLE_GENAI_USE_ENTERPRISE=true`):
+
+```ts
+import { googleGenAI } from '@genkit-ai/google-genai';
+
+const ai = genkit({ plugins: [googleGenAI()] });
+const { text } = await ai.generate({
+  model: googleGenAI.model('gemini-4-neon'), // also gemini-4-carbon, gemini-4-hydrogen, gemini-4-argon, gemini-3.8-flash
+  prompt: 'Summarize quantum error correction in three sentences.',
 });
 ```
 
@@ -103,16 +118,21 @@ const response = await ai.generate({
   model: googleAI.model('gemini-flash-latest'),
   prompt: 'What are the top tech news stories this week?',
   config: {
-    googleSearchRetrieval: true,
+    googleSearch: true,
   },
 });
 
-// Access grounding metadata (sources)
-const groundingMetadata = (response.custom as any)?.candidates?.[0]?.groundingMetadata;
-if (groundingMetadata) {
-  console.log('Sources:', groundingMetadata.groundingChunks);
-}
+// Interactions API models put citations on text parts:
+const annotations = response.message?.content.flatMap(
+  (p) => (p.metadata?.annotations as unknown[]) ?? []
+);
+// generateContent models put grounding data on response.message.metadata:
+const grounding = response.message?.metadata?.grounding;
 ```
+
+For raw provider payloads, inspect `response.raw` (replaces `response.custom` in
+v2). On `generateContent` models, `response.message?.metadata` also carries
+`urlContext`, `citations`, and `safetyRatings` when returned.
 
 ## Multimodal Generation
 
@@ -176,6 +196,60 @@ Older preview TTS models (`gemini-2.5-*-preview-tts`,
 `gemini-3.1-flash-tts-preview`)
 are deprecated and return raw PCM that needs conversion to WAV. Run
 `genkit docs:search "speech audio"` for conversion code.
+
+### Speech-to-Text (`gemini-3.5-transcribe`)
+
+```ts
+const { text, message } = await ai.generate({
+  model: googleAI.model('gemini-3.5-transcribe'),
+  prompt: [{ media: { url: audioUrl, contentType: 'audio/wav' } }],
+  config: {
+    transcriptionConfig: {
+      languageCodes: ['en-US'], // optional; auto-detected otherwise
+      mode: {
+        type: 'verbatim',
+        timestampGranularities: ['word'],
+        diarizationMode: 'speaker',
+      },
+    },
+  },
+});
+// Word timestamps and speaker diarization live in each text part's
+// metadata.annotations (`word_info`).
+```
+
+### Video Generation and Background Operations
+
+`gemini-omni-1.2-flash` returns an inline MP4 directly from `ai.generate()`:
+
+```ts
+const { media } = await ai.generate({
+  model: googleAI.model('gemini-omni-1.2-flash'),
+  prompt: 'An origami butterfly flaps its wings and flies into a garden.',
+  config: {
+    videoFormat: { aspectRatio: '16:9', resolution: '720p', duration: '8s' },
+  },
+});
+```
+
+Long-running background models (such as Veo on Vertex AI or Deep Research)
+require `background: true` and return an `OperationHandle` with `wait()`,
+`check()`, and `cancel()`:
+
+```ts
+const { operation } = await ai.generate({
+  model: vertexAI.model('veo-3.1-lite-generate-001'),
+  background: true,
+  prompt: 'An origami butterfly flaps its wings and flies into a garden.',
+});
+
+// Poll until complete (defaults to 5s interval), or check()/cancel() manually:
+const { media } = await operation!.wait({ timeoutMs: 10 * 60_000 });
+
+// To resume polling in another process:
+// const saved = operation!.toJSON();
+// const restored = ai.operation(saved);
+```
 
 ## Embeddings
 

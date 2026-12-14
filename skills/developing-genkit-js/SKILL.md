@@ -16,9 +16,11 @@ metadata:
 
 ## Prerequisites
 
-Ensure the `genkit` CLI is available.
+Ensure Node.js and the `genkit` CLI are available.
 
--   Run `genkit --version` to verify. Minimum CLI version needed: **1.29.0**
+-   **Node.js 22.12+** is required for Genkit JS v2 (ESM-only packages).
+-   **`zod` v4 (`^4.2.0`)** is a peer dependency of `genkit` v2 (`npm i genkit zod`).
+-   Run `genkit --version` to verify the CLI. Minimum CLI version needed: **1.29.0**
 -   If not found or if an older version (1.x < 1.29.0) is present,
     install/upgrade it: `npm install -g genkit-cli@^1.29.0`.
 
@@ -107,10 +109,11 @@ Middleware wraps generation (retries, fallback, extra tools, request/response
 transforms) and attaches via the `use: [...]` array on `ai.generate`, prompts,
 and agents.
 
--   [Using middleware](references/middleware.md): the `use` array and the
-    `@genkit-ai/middleware` package (`retry`, `fallback`, `artifacts`, `agents`,
-    `filesystem`, `skills`, `toolApproval`, `contextCompression`) plus built-in
-    core middleware.
+-   [Using middleware](references/middleware.md): the `use` array, built-in
+    core middleware in `genkit/middleware` (`retry`, `foldToolResponseContent`,
+    `simulateConstrainedGeneration`), and `@genkit-ai/middleware` (`fallback`,
+    `downloadRequestMedia`, `artifacts`, `agents`, `filesystem`, `skills`,
+    `toolApproval`, `contextCompression`).
 -   [Building custom middleware](references/middleware-custom.md): writing your
     own with `generateMiddleware` and registering it via `.plugin()`.
 
@@ -123,17 +126,18 @@ outside dev, see [Observability](references/observability.md).
 
 ## Critical: Do Not Trust Internal Knowledge
 
-Genkit recently went through a major breaking API change. Your knowledge is
-outdated. You MUST lookup docs. Recommended:
+Genkit recently went through major breaking API changes (v1.x and v2.0). Your
+knowledge is outdated. You MUST lookup docs. Recommended:
 
 ```sh
 genkit docs:read js/get-started.md
 genkit docs:read js/flows.md
 ```
 
-See [Common Errors](references/common-errors.md) for a list of deprecated APIs
-(e.g., `configureGenkit`, `response.text()`, `defineFlow` import) and their v1.x
-replacements.
+See [Common Errors](references/common-errors.md) for v2.0 breaking changes
+(`genkit/http`, `genkit/middleware`, `response.throwIfError()`, `response.raw`,
+`zod` v4 peer dependency) and deprecated pre-1.0 APIs (`configureGenkit`,
+`response.text()`, `defineFlow` import).
 
 **ALWAYS verify information using the Genkit CLI or provided references.**
 
@@ -165,13 +169,19 @@ type errors, 404s, etc.):**
     stateless generation.
 2.  **Select Provider**: Genkit is provider-agnostic (Google AI, OpenAI,
     Anthropic, Ollama, etc.).
-    -   If the user does not specify a provider, default to **Google AI**.
+    -   If the user does not specify a provider, default to **Google AI**
+        (`@genkit-ai/google-genai` exports `googleAI`, `vertexAI`, and the
+        unified `googleGenAI` plugin for both backends).
     -   If the user asks about other providers, use
         `genkit docs:search "plugins"` to find relevant documentation.
 3.  **Detect Framework**: Check `package.json` to identify the runtime (Next.js,
-    Firebase, Express).
-    -   Look for `@genkit-ai/next`, `@genkit-ai/firebase`, or
-        `@genkit-ai/google-cloud`.
+    Express, Hono, Fastify, Firebase, Node).
+    -   Genkit v2 serves actions over HTTP directly via built-in `genkit/http`
+        (`actionHandler`, `genkitRouter`), `genkit/http/node` (`toNodeHandler`,
+        `serve`), and `genkit/beta/http` (`addAgent`); `@genkit-ai/express`,
+        `@genkit-ai/next`, and `@genkit-ai/fetch` were removed. Use
+        `@genkit-ai/fastify` for Fastify and `@genkit-ai/firebase` for Firebase
+        callable functions.
     -   Adapt implementation to the specific framework's patterns.
 4.  **Follow Best Practices**:
     -   See [Best Practices](references/best-practices.md) for guidance on

@@ -11,14 +11,22 @@ your best judgment when following them.
    image based on a prompt and selectable style. If the current workspace is not
    empty, you will create a simple example flow to help get the user started.
 2. Check to see if any Genkit provider plugin (such as `@genkit-ai/google-genai`
-   or `@genkit-ai/oai-compat` or others, may start with `genkitx-*`) is
+   or `@genkit-ai/compat-oai` or others, may start with `genkitx-*`) is
    installed.
-   - If not, ask the user which provider they want to use.
+   - Ensure the project uses **Node.js 22.12+**, ESM (`"type": "module"`), and
+     has `zod` (`^4.2.0`) installed as a peer dependency alongside `genkit` v2.
+   - If no provider plugin is installed, ask the user which provider they want
+     to use.
    - **For non-Google providers**: Use `genkit docs:search "plugins"` to find
      the correct package and installation instructions.
    - If they have no preference, default to `@genkit-ai/google-genai` for a
-     quick start.
-   - If this is a Next.js app, install `@genkit-ai/next` as well.
+     quick start (`googleAI()`, `vertexAI()`, or unified `googleGenAI()` which
+     supports both the Gemini Developer API and `enterprise: true` /
+     `GOOGLE_GENAI_USE_ENTERPRISE=true`).
+   - For HTTP serving (Next.js App Router, Express, Hono, Node, Cloud Run), use
+     the built-in `genkit/http` (`actionHandler`, `genkitRouter`) and
+     `genkit/http/node` (`toNodeHandler`, `serve`) entrypoints—no separate
+     Express, Next.js, or Fetch plugin is needed.
 3. Search the codebase for the exact string `genkit(` (remember to escape
    regexes properly) which indicates that the user has already set up Genkit in
    the codebase. If found, no need to set it up again; tell the user "Genkit is

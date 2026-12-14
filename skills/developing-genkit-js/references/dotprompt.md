@@ -63,7 +63,7 @@ named schema registered with `ai.defineSchema`.
 ## Loading and calling a prompt
 
 `ai.prompt(name, { variant? })` returns an `ExecutablePrompt`. The returned
-object is **callable** and also has `.stream()`, `.render()`, and `.asTool()`.
+object is **callable** and also has `.stream()` and `.render()`.
 
 ```ts
 // Non-streaming: call it like a function with the input object.

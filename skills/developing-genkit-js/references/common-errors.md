@@ -1,12 +1,13 @@
 # Common Errors & Pitfalls
 
-- [When Typecheck Fails](#when-typecheck-fails): Lines 13-16
-- [Genkit v1.x vs Pre-1.0 Migration](#genkit-v1x-vs-pre-10-migration): Lines 18-124
-- [Zod and Schema Errors](#zod-and-schema-errors): Lines 126-135
-- [Tool Usage](#tool-usage): Lines 137-142
-- [Handling Failures in Tool Loops](#handling-failures-in-tool-loops): Lines 144-175
-- [Multimodal and Image Generation](#multimodal-and-image-generation): Lines 177-187
-- [Audio and Speech Generation](#audio-and-speech-generation): Lines 189-196
+- [When Typecheck Fails](#when-typecheck-fails): Lines 14-17
+- [Genkit v2.0 Breaking Changes](#genkit-v20-breaking-changes): Lines 19-80
+- [Genkit v1.x vs Pre-1.0 Migration](#genkit-v1x-vs-pre-10-migration): Lines 82-188
+- [Zod and Schema Errors](#zod-and-schema-errors): Lines 190-201
+- [Tool Usage](#tool-usage): Lines 203-211
+- [Handling Failures in Tool Loops](#handling-failures-in-tool-loops): Lines 213-249
+- [Multimodal and Image Generation](#multimodal-and-image-generation): Lines 251-261
+- [Audio and Speech Generation](#audio-and-speech-generation): Lines 263-270
 
 ---
 
@@ -14,6 +15,69 @@
 
 **Before searching source code or docs**, check the sections below. Many type
 errors are caused by deprecated APIs or incorrect imports.
+
+## Genkit v2.0 Breaking Changes
+
+Genkit JS v2 (`2.0.0-dev.0`+) simplifies the SDK with breaking changes from
+v1.x:
+
+- **Node.js 22.12+ & ESM-only**: Packages ship ESM only (`"type": "module"`).
+- **Zod v4 peer dependency & Standard Schema**: Install `zod` (`^4.2.0`)
+  alongside
+  `genkit` (`npm i genkit zod`). Flows, tools, and agent custom state also
+  accept any Standard Schema + Standard JSON Schema library (`GenkitSchema`),
+  such as Zod 4.2+, ArkType, or Valibot (`toStandardJsonSchema()`). Action
+  inputs and outputs are parsed with the schema (defaults and transforms apply).
+- **Merged packages**: `@genkit-ai/core` and `@genkit-ai/ai` were merged into
+  `genkit`. Import everything from `genkit` (or subpaths such as `genkit/http`,
+  `genkit/middleware`, `genkit/plugin`, `genkit/tracing`, `genkit/beta`).
+- **Options-only `generate` / `generateStream`**: Positional string/prompt
+  arguments were removed; always pass an options object
+  (`ai.generate({ model, prompt })`).
+- **Generation errors returned on `response` (no `throwOnError`)**:
+  Post-resolution
+  failures (`failed`, `aborted`, `blocked`, schema mismatch) now resolve with
+  `response.error` set instead of throwing. Call `response.throwIfError()` when
+  you want a thrown `GenerationResponseError`.
+- **`response.raw` and `response.metadata`**: `response.custom` was replaced by
+  `response.raw` (raw provider payload) and `response.metadata` (non-provider /
+  middleware metadata).
+- **Explicit `background: true` and `OperationHandle`**: Long-running models
+  require `background: true` and return `response.operation` with `.wait()`,
+  `.check()`, `.cancel()`, and `.toJSON()` (restore via `ai.operation(saved)`).
+- **Built-in HTTP (`genkit/http`, `genkit/http/node`, `genkit/beta/http`)**:
+  `@genkit-ai/express`, `@genkit-ai/next`, and `@genkit-ai/fetch` were removed.
+  Use `actionHandler` / `genkitRouter` from `genkit/http` (`addAgent` from
+  `genkit/beta/http`), `toNodeHandler` / `serve` from `genkit/http/node`, or
+  `fastifyHandler` from `@genkit-ai/fastify`. Every route requires either
+  `contextProvider` or `public: true`.
+- **Unified middleware (`genkit/middleware`)**: `genkit/model/middleware`,
+  legacy
+  `ModelMiddleware`, action-level middleware (`actionWithMiddleware`,
+  `Middleware`),
+  `augmentWithContext`, and the `docs` generate/prompt option were removed. Core
+  middleware (`retry`, `foldToolResponseContent`,
+  `simulateConstrainedGeneration`,
+  `generateMiddleware`) lives in `genkit/middleware`; `downloadRequestMedia`
+  moved to `@genkit-ai/middleware`.
+- **Single plugin, flow, and model APIs**: Author plugins with
+  `genkitPlugin({ name, init, resolve, list, middleware })` from `genkit/plugin`
+  (positional `genkitPlugin(name, initFn)` removed). Flow functions receive a
+  plain `ActionFnArg` (`(input, { sendChunk, abortSignal, context }) => ...`).
+  `defineModel` uses the v2 runner signature only.
+- **Removed subsystems & plugins**: Evaluators (`defineEvaluator`,
+  `genkit eval:*`),
+  retrievers/indexers/rerankers, vector store plugins,
+  `ExecutablePrompt.asTool()`,
+  `createMcpHost`/`createMcpClient` (use `defineMcpHost`/`defineMcpClient` and
+  `toolResponseMode: 'content' | 'raw'`), `genkitx-langchain`, OpenTelemetry in
+  core, and `enableFirebaseTelemetry()`/`enableGoogleCloudTelemetry()` (use
+  `@genkit-ai/otel` with `configureInstrumentation`) were removed.
+- **Google GenAI config**: `googleSearchRetrieval` was removed (use
+  `googleSearch: true`); Interactions built-in tools are passed via
+  `config.tools`;
+  and `@genkit-ai/google-genai` adds a unified `googleGenAI()` plugin for both
+  the Gemini Developer API and `enterprise: true`.
 
 ## Genkit v1.x vs Pre-1.0 Migration
 
@@ -125,9 +189,11 @@ packages directly.
 
 ## Zod and Schema Errors
 
-- **Import Source**: ALWAYS use `import { z } from "genkit"`.
-  - Using `zod` directly from `zod` package may cause instance mismatches or
-    compatibility issues.
+- **Zod v4 Peer Dependency**: In Genkit v2, install `zod` (`^4.2.0`) alongside
+  `genkit`. You can still import `z` from `'genkit'`
+  (`import { z } from 'genkit'`)
+  or directly from `'zod'`. Flows, tools, and agent custom state also accept any
+  Standard Schema + Standard JSON Schema library (`GenkitSchema`).
 - **Supported Types**: Stick to basic types: scalar (`string`, `number`,
   `boolean`), `object`, and `array`.
   - Avoid complex Zod features unless strictly necessary and verified.
@@ -138,27 +204,35 @@ packages directly.
 
 - **Tool Not Found**: Ensure tools are registered in the `tools` array of
   `generate` or provided via plugins.
-- **MCP Tools**: Use the `ServerName:tool_name` format when referencing MCP
-  tools.
+- **MCP Tools**: Use `defineMcpHost` / `defineMcpClient` (replacing removed
+  `createMcpHost` / `createMcpClient`) with
+  `toolResponseMode: 'content' | 'raw'`
+  (replacing `multipart` / `rawToolResponses`), and reference tools as
+  `ServerName:tool_name`.
 
 ## Handling Failures in Tool Loops
 
-- **Don't throw away finished tool rounds.** By default `generate()` throws on a
-  model/tool/middleware failure or at `maxTurns`. Since `genkit` 1.43.0,
-  `throwOnError: false` returns the failure on the response along with
-  `messages` up to the last completed tool round, so you can retry without
-  re-running tools that already succeeded:
+- **Generation errors are returned on `response` (don't lose finished tool
+  rounds).** In Genkit v2, post-resolution failures (model/tool/middleware
+  errors, `maxTurns`, aborts, blocked responses, structured-output schema
+  mismatches) resolve on the response with `response.error` set and `messages`
+  ending at the last completed tool round, so you can retry without re-running
+  tools that already succeeded (the v1 `throwOnError` option was removed):
   ```ts
-  const opts = { model: googleAI.model('gemini-flash-latest'), tools: [getWeather], throwOnError: false };
+  const opts = { model: googleAI.model('gemini-flash-latest'), tools: [getWeather] };
   let res = await ai.generate({ ...opts, prompt: 'What should I wear in Tokyo?' });
   if (res.finishReason === 'failed' || res.finishReason === 'aborted') {
     console.warn(res.error?.status, res.error?.message); // e.g. INTERNAL, tool "getWeather" failed
     res = await ai.generate({ ...opts, messages: res.messages }); // safe to resend
   }
+  // Or fail fast and turn response.error into a thrown GenerationResponseError:
+  const { text } = (await ai.generate({ ...opts, prompt: 'Hi' })).throwIfError();
   ```
   `aborted` means the caller stopped it (abort signal, timeout, `maxTurns`);
   `failed` means something broke. Errors before the request resolves (unknown
-  model/tool, invalid options) still throw.
+  model/tool, invalid options) still throw immediately. Calling
+  `res.throwIfError()` is recommended before returning from a flow so raw
+  provider/tool error text is not leaked to clients.
 - **Agents: retry a failed turn with `send({})`.** A failed agent turn throws
   `AgentError` (from `genkit/beta/client`), but the chat has already adopted the
   resume point. `await chat.send({})` re-runs the turn from there:

@@ -4,12 +4,11 @@ This reference lists common tasks and workflows using the `genkit` CLI. For
 authoritative command details, always run `genkit --help` or
 `genkit <command> --help`.
 
-- [Prerequisites:](#prerequisites): Lines 16-21
-- [Documentation](#documentation): Lines 23-30
-- [Development Workflow (recommended)](#development-workflow-recommended): Lines 32-68
-- [Flow Execution (secondary)](#flow-execution-secondary): Lines 70-93
-- [Evaluation](#evaluation): Lines 95-115
-- [Tracing](#tracing): Lines 117-132
+- [Prerequisites:](#prerequisites): Lines 15-26
+- [Documentation](#documentation): Lines 28-35
+- [Development Workflow (recommended)](#development-workflow-recommended): Lines 37-73
+- [Flow Execution (secondary)](#flow-execution-secondary): Lines 75-98
+- [Tracing](#tracing): Lines 100-115
 
 ---
 
@@ -19,6 +18,12 @@ Ensure that the CLI is on `genkit-cli` version >= 1.29.0. If not, or if an older
 version (1.x < 1.29.0) is present, update the Genkit CLI version. Alternatively,
 to run commands with a specific version or without global installation, prefix
 them with `npx -y genkit-cli@^1.29.0`.
+
+> **Note:** Evaluation and dataset commands (`genkit eval:*`,
+> `genkit dataset:*`)
+> and legacy commands/flags (`ui:start`, `ui:stop`, `init:ai-tools`, and `-w` /
+> `--wait` on `flow:run` / `flow:batch-run`) were removed in `genkit-cli`
+> 1.46.0.
 
 ## Documentation
 
@@ -90,28 +95,6 @@ analytics notice), e.g.
     -   **Object Input**:
         ```bash
         genkit flow:run generateStory '{"subject": "robot", "genre": "sci-fi"}' -- npx tsx src/index.ts
-        ```
-
-## Evaluation
-
--   **Evaluate a flow**: `genkit eval:flow <flowName> [data] -- <run cmd>`
-    -   Runs a flow and evaluates the output against configured evaluators. As
-        with `flow:run`, append your run command after `--` to spin up the
-        runtime for the run.
-    -   **Example (Single Input)**:
-        ```bash
-        genkit eval:flow answerQuestion '[{"testCaseId": "1", "input": {"question": "What is Genkit?"}}]' -- npx tsx src/index.ts
-        ```
-    -   **Example (Batch Input)**:
-        ```bash
-        genkit eval:flow answerQuestion --input inputs.json -- npx tsx src/index.ts
-        ```
-
--   **Run Evaluation**: `genkit eval:run <dataset>`
-    -   Evaluates a dataset against configured evaluators.
-    -   **Example**:
-        ```bash
-        genkit eval:run dataset.json --output results.json
         ```
 
 ## Tracing

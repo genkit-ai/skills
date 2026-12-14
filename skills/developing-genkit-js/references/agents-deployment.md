@@ -1,112 +1,101 @@
 # Deploying / Serving Agents over HTTP (Beta)
 
-> **Beta / preview API.** Uses `expressHandler` from `@genkit-ai/express` and
-> the
-> agent's beta companion actions. Read [agents.md](agents.md) first.
+> **Beta / preview API.** Uses `genkitRouter` from `genkit/beta/http`,
+> `actionHandler` from `genkit/http`, and `serve` / `toNodeHandler` from
+> `genkit/http/node` (Genkit v2 replaced `@genkit-ai/express`,
+> `@genkit-ai/next`, and `@genkit-ai/fetch`). Read [agents.md](agents.md) first.
 
-An agent is served as an HTTP endpoint with `expressHandler`. Most agents also
-expose two companion actions:
+`genkitRouter` from `genkit/beta/http` serves both flows (`.add(...)`) and
+agents (`.addAgent(...)`) using standard Fetch API `Request`/`Response`. Every
+route requires an explicit access policy: either a `contextProvider` (per-route
+or router default) or `public: true`.
 
-- `agent.getSnapshotDataAction` → `POST /api/<name>/getSnapshot` — read a
-  snapshot's state. Needed for [snapshot restore](agents-branching.md) and
-  [background](agents-background.md) polling.
-- `agent.abortAgentAction` → `POST /api/<name>/abort` — cancel a
-  [background](agents-background.md) turn.
+`.addAgent(agent, options)` automatically mounts the paths `remoteAgent` expects
+based on the agent's store capabilities, all under the same access policy:
 
-These paths match the `remoteAgent` client defaults (`${url}/getSnapshot`,
-`${url}/abort`), so a client only needs the base `url`.
+- `POST <basePath>/<name>` — runs a streaming turn (always mounted).
+- `POST <basePath>/<name>/getSnapshot` and
+  `POST <basePath>/<name>/waitForSnapshot`
+  — mounted when the agent has server-managed state (disable with
+  `hideGetSnapshot: true` or `hideWaitForSnapshot: true`).
+- `POST <basePath>/<name>/abort` — mounted when the agent's store supports abort
+  (disable with `hideAbort: true`).
 
-- [A reusable exposeAgent helper](#a-reusable-exposeagent-helper): Lines 27-76
-- [CORS for browser clients](#cors-for-browser-clients): Lines 78-99
-- [Serving a static web UI (optional)](#serving-a-static-web-ui-optional): Lines 101-119
-- [Registering agents/flows](#registering-agentsflows): Lines 121-138
-- [Other host frameworks](#other-host-frameworks): Lines 140-200
+- [Serving multiple agents with genkitRouter](#serving-multiple-agents-with-genkitrouter): Lines 32-61
+- [CORS for browser clients](#cors-for-browser-clients): Lines 63-76
+- [Mounting in Express and serving a static web UI](#mounting-in-express-and-serving-a-static-web-ui): Lines 78-110
+- [Registering agents/flows](#registering-agentsflows): Lines 112-123
+- [Other host frameworks](#other-host-frameworks): Lines 125-190
 
 ---
 
-## A reusable `exposeAgent` helper
-
-When serving several agents, a small helper keeps registration consistent.
+## Serving multiple agents with `genkitRouter`
 
 ```ts
-import { expressHandler } from '@genkit-ai/express';
-import { Agent } from 'genkit/beta';
-import express from 'express';
+import { genkitRouter } from 'genkit/beta/http';
+import { serve } from 'genkit/http/node';
 
-const app = express();
-app.use(express.json());
+// Mount flows and agents behind one router (companions auto-mounted per store):
+export const api = genkitRouter({ basePath: '/api', cors: true })
+  .addAgent(weatherAgent, { public: true })
+  .addAgent(branchingAgent, { public: true })
+  .addAgent(backgroundAgent, { public: true })
+  .add(listWorkspaceFiles, { path: '/workspace/files', public: true });
 
-// Register an agent at `/api/<name>`, optionally wiring up its companion
-// `/getSnapshot` and `/abort` sub-actions.
-function exposeAgent(
-  name: string,
-  agent: Agent,
-  opts: { snapshot?: boolean; abort?: boolean } = {}
-) {
-  app.post(`/api/${name}`, expressHandler(agent));
-  if (opts.snapshot) {
-    app.post(
-      `/api/${name}/getSnapshot`,
-      expressHandler(agent.getSnapshotDataAction)
-    );
-  }
-  if (opts.abort) {
-    app.post(`/api/${name}/abort`, expressHandler(agent.abortAgentAction));
-  }
-}
-
-// Plain conversational agent - no companions needed:
-exposeAgent('weatherAgent', weatherAgent);
-
-// Snapshot restore / branching - needs getSnapshot:
-exposeAgent('branchingAgent', branchingAgent, { snapshot: true });
-
-// Background agent - needs both getSnapshot (polling) and abort:
-exposeAgent('backgroundAgent', backgroundAgent, { snapshot: true, abort: true });
-
-app.listen(process.env.PORT ? parseInt(process.env.PORT) : 8080);
+// Standalone Node / Cloud Run server (defaults to 0.0.0.0:$PORT, fallback 3400):
+const server = await serve(api);
+process.on('SIGTERM', () => server.close());
 ```
 
-Which companions to enable:
+Pass a router-level `contextProvider` (e.g.
+`genkitRouter({ basePath: '/api', contextProvider: bearerAuth })`)
+to protect every route by default and override individual routes with
+`{ public: true }` or a custom `contextProvider`.
 
-| Agent capability                          | `snapshot` | `abort` |
-| ----------------------------------------- | ---------- | ------- |
-| Plain chat (client- or server-state)      | –          | –       |
-| Snapshot restore / [branching](agents-branching.md) | ✓ | –       |
-| [Background](agents-background.md) / detach | ✓        | ✓       |
+Which companion routes `.addAgent()` mounts:
+
+| Agent capability                                    | `getSnapshot` / `waitForSnapshot` | `abort` |
+| --------------------------------------------------- | --------------------------------- | ------- |
+| Plain chat (client-managed state, no `store`)       | –                                 | –       |
+| Server `store` / [branching](agents-branching.md)   | ✓                                 | –       |
+| [Background](agents-background.md) / abortable store | ✓                                | ✓       |
 
 ## CORS for browser clients
 
-A browser `remoteAgent` calling a different origin (e.g. a Vite dev server)
-needs CORS. **Streaming requires the `X-Genkit-Stream-Id` header** to be allowed
-on the request and exposed on the response.
+Pass `cors: true` (or a `CorsOptions` object with `origin`, `credentials`,
+`allowedHeaders`, `exposedHeaders`, `maxAge`) to `genkitRouter(...)`. By default
+it handles `OPTIONS` preflight requests and exposes `x-genkit-trace-id`,
+`x-genkit-span-id`, and `x-genkit-stream-id` so browser `remoteAgent` streaming
+works cross-origin:
 
 ```ts
-app.use((req, res, next) => {
-  res.header('Access-Control-Allow-Origin', '*');
-  res.header(
-    'Access-Control-Allow-Headers',
-    'Content-Type, Accept, X-Genkit-Stream-Id'
-  );
-  res.header('Access-Control-Expose-Headers', 'X-Genkit-Stream-Id');
-  res.header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  if (req.method === 'OPTIONS') {
-    res.sendStatus(204);
-    return;
-  }
-  next();
-});
+const api = genkitRouter({
+  basePath: '/api',
+  cors: { origin: 'http://localhost:5173' },
+}).addAgent(weatherAgent, { public: true });
 ```
 
-## Serving a static web UI (optional)
+## Mounting in Express and serving a static web UI
 
-To ship a single server that hosts both the API and a built SPA, serve the
-static bundle and add a non-`/api` fallback so client-side routing works on deep
-links / reloads.
+Use `toNodeHandler` from `genkit/http/node` to mount a `genkitRouter` or single
+`actionHandler` inside Express (`express.json()` is optional—if present,
+`toNodeHandler` reuses `req.body`; unmatched `/api/*` paths fall through to
+`next()`). Omit `basePath` on the router when Express strips `/api` via
+`app.use('/api', ...)`:
 
 ```ts
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
+import express from 'express';
+import { genkitRouter } from 'genkit/beta/http';
+import { toNodeHandler } from 'genkit/http/node';
+
+const api = genkitRouter({ cors: true }).addAgent(weatherAgent, {
+  public: true,
+});
+
+const app = express();
+app.use('/api', toNodeHandler(api));
 
 const webDist = join(__dirname, '..', 'web', 'dist');
 if (existsSync(webDist)) {
@@ -116,6 +105,8 @@ if (existsSync(webDist)) {
     res.sendFile(join(webDist, 'index.html'));
   });
 }
+
+app.listen(process.env.PORT ? parseInt(process.env.PORT) : 8080);
 ```
 
 ## Registering agents/flows
@@ -131,67 +122,66 @@ import { backgroundAgent } from './background-agent.js';
 void [weatherAgent, backgroundAgent];
 ```
 
-You can also expose plain flows the same way (e.g. helper endpoints):
-
-```ts
-app.post('/api/workspace/files', expressHandler(listWorkspaceFiles));
-```
-
 ## Other host frameworks
 
-`expressHandler` is one of several adapters — an agent is just an action, so any
-of these works. Expose the companion actions
-(`agent.getSnapshotDataAction`, `agent.abortAgentAction`) at the matching
-sub-paths the same way when you need snapshot restore / background.
+`genkit/http` uses only the standard Web Fetch API (`Request` / `Response`), so
+`actionHandler` and `api.fetch` work directly in Next.js, Hono, Bun, Deno,
+Cloudflare Workers, and edge runtimes.
 
-### Next.js (`@genkit-ai/next`)
+### Next.js App Router (`genkit/http`)
 
-`appRoute` turns an agent into an App Router route handler. Put companions in
-their own route files.
+`actionHandler` returns a `(request: Request) => Promise<Response>` handler
+directly compatible with Next.js App Router route files:
 
 ```ts
 // app/api/weatherAgent/route.ts
-import { appRoute } from '@genkit-ai/next';
+import { actionHandler } from 'genkit/http';
 import { weatherAgent } from '@/lib/agents';
 
-export const POST = appRoute(weatherAgent);
+export const POST = actionHandler(weatherAgent, { public: true });
 
 // app/api/weatherAgent/getSnapshot/route.ts
-export const POST = appRoute(weatherAgent.getSnapshotDataAction);
+export const POST = actionHandler(weatherAgent.getSnapshotDataAction, {
+  public: true,
+});
 ```
 
-### Web Fetch (`@genkit-ai/fetch`)
+Or mount a whole `genkitRouter({ basePath: '/api' })` in a catch-all route
+`app/api/[...genkit]/route.ts` with
+`export const POST = api.fetch; export const OPTIONS = api.fetch;`.
 
-Works with any Fetch-API runtime (Hono, Bun, Deno, Cloudflare Workers, Vercel/
-Netlify Edge, etc.). `fetchHandler(action)` returns
-`(request) => Promise<Response>`;
-`fetchHandlers(actions, prefix)` path-routes multiple actions by name.
+### Web Fetch / Hono / Bun / Deno (`genkit/http` & `genkit/beta/http`)
 
 ```ts
-import { fetchHandler } from '@genkit-ai/fetch';
+import { genkitRouter } from 'genkit/beta/http';
 import { Hono } from 'hono';
 import { weatherAgent } from './agents.js';
 
+const api = genkitRouter().addAgent(weatherAgent, { public: true });
+
 const app = new Hono();
-app.all('/api/weatherAgent', (c) => fetchHandler(weatherAgent)(c.req.raw));
-app.all('/api/weatherAgent/getSnapshot', (c) =>
-  fetchHandler(weatherAgent.getSnapshotDataAction)(c.req.raw)
-);
+app.mount('/api', api.fetch);
 ```
 
 ### Fastify (`@genkit-ai/fastify`)
 
+`@genkit-ai/fastify` is a thin adapter over `genkit/http`. Pass a router (with
+`basePath` matching the wildcard prefix) or a single action with access options:
+
 ```ts
 import Fastify from 'fastify';
 import { fastifyHandler } from '@genkit-ai/fastify';
+import { genkitRouter } from 'genkit/beta/http';
 import { weatherAgent } from './agents.js';
 
+const api = genkitRouter({ basePath: '/api' }).addAgent(weatherAgent, {
+  public: true,
+});
+
 const app = Fastify();
-app.post('/api/weatherAgent', fastifyHandler(weatherAgent));
-app.post(
-  '/api/weatherAgent/getSnapshot',
-  fastifyHandler(weatherAgent.getSnapshotDataAction)
-);
+app.all('/api/*', fastifyHandler(api));
+// Or a single action:
+// app.post('/api/weatherAgent', fastifyHandler(weatherAgent, { public: true }));
 await app.listen({ port: 8080 });
 ```
 

@@ -1,11 +1,11 @@
 # Model Providers
 
-- [Google AI (Gemini)](#google-ai-gemini): Lines 12-38
-- [Vertex AI](#vertex-ai): Lines 40-58
-- [Anthropic (Claude)](#anthropic-claude): Lines 60-90
-- [OpenAI-Compatible (compat_oai)](#openai-compatible-compat_oai): Lines 92-116
-- [Ollama (Local Models)](#ollama-local-models): Lines 118-145
-- [Multiple Providers](#multiple-providers): Lines 147-170
+- [Google AI (Gemini)](#google-ai-gemini): Lines 12-40
+- [Vertex AI](#vertex-ai): Lines 42-60
+- [Anthropic (Claude)](#anthropic-claude): Lines 62-92
+- [OpenAI-Compatible (compat_oai)](#openai-compatible-compat_oai): Lines 94-139
+- [Ollama (Local Models)](#ollama-local-models): Lines 141-168
+- [Multiple Providers](#multiple-providers): Lines 170-193
 
 ---
 
@@ -20,7 +20,9 @@ g := genkit.Init(ctx, genkit.WithPlugins(&googlegenai.GoogleAI{}))
 **Env var:** `GEMINI_API_KEY` or `GOOGLE_API_KEY`
 
 Model names follow the format `googleai/<model-id>`. Look up the latest model
-IDs at https://ai.google.dev/gemini-api/docs/models.
+IDs at https://ai.google.dev/gemini-api/docs/models. Veo video models (`veo-*`)
+are no longer served on the Gemini API and fail with `UNIMPLEMENTED`; use Vertex
+AI (`vertexai/veo-3.1-generate-001` via `googlegenai.VideoModelRef`) for Veo.
 
 ```go
 // By name string
@@ -114,6 +116,27 @@ Use with:
 ```go
 ai.WithModel(model)
 ```
+
+### Z.ai (GLM)
+
+Dedicated plugin for Z.ai GLM models (`glm-5.4` multimodal, `glm-5.3`,
+`glm-5.2`, `glm-5.3-flash`, etc.). Reads `ZAI_API_KEY` when `APIKey` is empty.
+
+```go
+import "github.com/firebase/genkit/go/plugins/compat_oai/zai"
+
+g := genkit.Init(ctx, genkit.WithPlugins(&zai.ZAI{}))
+
+resp, err := genkit.Generate(ctx, g,
+	ai.WithModel(zai.ModelRef("glm-5.4", &zai.ChatConfig{
+		ReasoningEffort: zai.ReasoningEffortLow, // None, Minimal, Low, Medium, High, XHigh, Max
+	})),
+	ai.WithPrompt("Summarize this architecture."),
+)
+```
+
+`ReasoningEffort` applies to GLM 5.2 and later (`ReasoningEffortMax` is Z.ai's
+default; GLM 5.3 and the GLM 5.3 Flash line accept `Low`, `High`, and `Max`).
 
 ## Ollama (Local Models)
 

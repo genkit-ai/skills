@@ -3,10 +3,10 @@
 > Pluggable instrumentation, `@genkit-ai/otel`, and the reflection API settings
 > require `genkit >= 1.43.0`.
 
-- [How tracing works](#how-tracing-works): Lines 13-21
-- [Export OpenTelemetry GenAI semantic conventions (@genkit-ai/otel)](#export-opentelemetry-genai-semantic-conventions-genkit-aiotel): Lines 23-81
-- [Custom instrumentation](#custom-instrumentation): Lines 83-119
-- [Reflection API outside dev](#reflection-api-outside-dev): Lines 121-142
+- [How tracing works](#how-tracing-works): Lines 13-23
+- [Export OpenTelemetry GenAI semantic conventions (@genkit-ai/otel)](#export-opentelemetry-genai-semantic-conventions-genkit-aiotel): Lines 25-79
+- [Custom instrumentation](#custom-instrumentation): Lines 81-117
+- [Reflection API outside dev](#reflection-api-outside-dev): Lines 119-140
 
 ---
 
@@ -15,10 +15,12 @@
 - **In dev** (`genkit start`), Genkit posts spans straight to the Developer UI's
   telemetry server. No OpenTelemetry SDK is involved. Logs written with
   `logger` from `genkit/logging` show up next to the span that produced them.
-- **Elsewhere**, spans go through pluggable `Instrumentation` providers. The
-  default provider creates OpenTelemetry spans with `genkit:*` attributes.
-  Nothing is exported until an OTel SDK is started, directly or by a plugin
-  such as `enableFirebaseTelemetry()` (Genkit Monitoring).
+- **Elsewhere**, spans go through pluggable `Instrumentation` providers. Genkit
+  v2 has no OpenTelemetry dependency in core (and removed
+  `enableFirebaseTelemetry()` / `enableGoogleCloudTelemetry()`): nothing is
+  recorded or exported outside the Dev UI until you configure an
+  `Instrumentation` provider such as `GenAiInstrumentation` from
+  `@genkit-ai/otel`.
 
 ## Export OpenTelemetry GenAI semantic conventions (`@genkit-ai/otel`)
 
@@ -68,10 +70,6 @@ Options: `contentCapturingMode` (`'NO_CONTENT'` default, `'SPAN_ONLY'`,
 
 Gotchas:
 
-- **Do not combine with `enableFirebaseTelemetry()` or
-  `enableGoogleCloudTelemetry()`.** `configureInstrumentation` replaces the
-  default provider, and those plugins build their metrics/logs from its
-  `genkit:*` attributes. Their Genkit metrics stop with no error. Pick one.
 - **`EVENT_ONLY` content goes to the OTel logs signal**, not the span. Jaeger
   can't show it; use `SPAN_ONLY`/`SPAN_AND_EVENT` there.
 - **The Dev UI keeps working.** Under `genkit start`, its own provider always
@@ -83,11 +81,12 @@ Gotchas:
 ## Custom instrumentation
 
 Implement `Instrumentation` to send spans somewhere else. `runInNewSpan` wraps
-the operation like middleware: call `next` exactly once, return its result,
-rethrow its errors unchanged.
+the operation like middleware: call `next` exactly once with a
+`GenkitSpanContext`, return its result, and rethrow its errors unchanged. Use
+`recordSpanError(err)` (from `genkit/tracing`) inside a span body to mark a
+handled failure on the active span without throwing.
 
 ```ts
-import { INVALID_SPAN_CONTEXT, trace } from '@opentelemetry/api';
 import {
   configureInstrumentation,
   type Instrumentation,
@@ -102,8 +101,7 @@ class TimingInstrumentation implements Instrumentation {
   ): Promise<T> {
     const start = performance.now();
     try {
-      // Not OTel-based: pass a non-recording span and empty ids.
-      return await next(trace.wrapSpanContext(INVALID_SPAN_CONTEXT), {
+      return await next({
         traceId: '',
         spanId: '',
         setMetadata() {},

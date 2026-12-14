@@ -29,8 +29,8 @@ ready-made ones (covered below); to write your own see
 [building custom middleware](middleware-custom.md).
 
 - [Register middleware as a plugin](#register-middleware-as-a-plugin): Lines 37-58
-- [The @genkit-ai/middleware package](#the-genkit-aimiddleware-package): Lines 60-184
-- [Built-in model middleware (in core)](#built-in-model-middleware-in-core): Lines 186-208
+- [The @genkit-ai/middleware package](#the-genkit-aimiddleware-package): Lines 60-196
+- [Core middleware (genkit/middleware)](#core-middleware-genkitmiddleware): Lines 198-226
 
 ---
 
@@ -63,8 +63,9 @@ await ai.generate({
 npm i @genkit-ai/middleware
 ```
 
-Exports eight middleware factories. Register each via `.plugin()` (above), then
-call `name(options)` in `use: [...]`.
+Exports nine middleware factories (`retry` is also re-exported from core
+`genkit/middleware`). Register each via `.plugin()` (above), then call
+`name(options)` in `use: [...]`.
 
 ### `retry(options?)`
 
@@ -183,25 +184,42 @@ anything else (resumable via [interrupts](agents-human-in-the-loop.md)).
 toolApproval({ approved: ['getWeather', 'search'] });
 ```
 
-## Built-in model middleware (in core)
+### `downloadRequestMedia(options?)`
 
-Some middleware ships in the `genkit` core (no extra package) — import from
-`genkit/model/middleware`:
-
-- `downloadRequestMedia({ maxBytes? })` — fetch URL media and inline it.
-- `validateSupport({ name, ... })` — assert a model supports requested features.
-- `simulateSystemPrompt({ preface? })` — emulate a system prompt for models
-  without native support.
-- `augmentWithContext(options?)` — inject retrieved context documents.
-- `simulateConstrainedGeneration(options?)` — emulate constrained/JSON output.
+Fetches remote URL media parts in requests and inlines them as data URIs (moved
+from `genkit/model/middleware` to `@genkit-ai/middleware` in v2).
 
 ```ts
-import { simulateConstrainedGeneration } from 'genkit/model/middleware';
+import { downloadRequestMedia } from '@genkit-ai/middleware';
+
+downloadRequestMedia({ maxBytes: 1024 * 1024 * 10 });
+```
+
+## Core middleware (`genkit/middleware`)
+
+Core generate middleware ships in `genkit/middleware` (no extra package;
+replaces the removed `genkit/model/middleware` entrypoint and legacy
+`ModelMiddleware` / action-level middleware):
+
+- `retry(options?)` — retry transient errors with exponential backoff (same as
+  `@genkit-ai/middleware`).
+- `foldToolResponseContent({ media? })` — opt-in middleware that folds
+  multipart `toolResponse.content` parts into tool output text and a trailing
+  user media message (or a text note when `media: false`) for models without
+  native multipart tool-response support.
+- `simulateConstrainedGeneration(options?)` — emulate constrained/JSON output.
+- `generateMiddleware` — author custom middleware (also exported from `genkit`).
+
+```ts
+import {
+  foldToolResponseContent,
+  simulateConstrainedGeneration,
+} from 'genkit/middleware';
 
 await ai.generate({
   model: someModel,
   prompt: '...',
-  use: [simulateConstrainedGeneration()],
+  use: [foldToolResponseContent(), simulateConstrainedGeneration()],
 });
 ```
 

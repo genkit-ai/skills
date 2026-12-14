@@ -42,9 +42,9 @@ Progressive disclosure — read the file for the level you need:
 - [Agents and middleware go hand in hand](#agents-and-middleware-go-hand-in-hand): Lines 104-144
 - [Chat with an agent (server-side)](#chat-with-an-agent-server-side): Lines 146-168
 - [Verify an agent from the CLI (flow:run)](#verify-an-agent-from-the-cli-flowrun): Lines 170-187
-- [Serve an agent over HTTP](#serve-an-agent-over-http): Lines 189-222
-- [Consume an agent from a client (remoteAgent)](#consume-an-agent-from-a-client-remoteagent): Lines 224-252
-- [Client-managed state (no server store)](#client-managed-state-no-server-store): Lines 254-301
+- [Serve an agent over HTTP](#serve-an-agent-over-http): Lines 189-213
+- [Consume an agent from a client (remoteAgent)](#consume-an-agent-from-a-client-remoteagent): Lines 215-243
+- [Client-managed state (no server store)](#client-managed-state-no-server-store): Lines 245-292
 
 ---
 
@@ -188,37 +188,28 @@ export const tryWeatherAgent = ai.defineFlow(
 
 ## Serve an agent over HTTP
 
-Use `expressHandler` from `@genkit-ai/express`. Optionally expose the agent's
-companion `getSnapshotDataAction` (for state lookup/restore) and
-`abortAgentAction` (for background aborts).
+Use `genkitRouter` from `genkit/beta/http` with `.addAgent(...)` and serve it
+with `serve` or `toNodeHandler` from `genkit/http/node` (in Genkit v2,
+`@genkit-ai/express`, `@genkit-ai/next`, and `@genkit-ai/fetch` were replaced by
+built-in `genkit/http`). `.addAgent(...)` automatically mounts the companion
+routes (`/getSnapshot`, `/waitForSnapshot`, `/abort`) that the agent's store
+supports, under one access policy (`contextProvider` or `public: true`).
 
 ```ts
-import { expressHandler } from '@genkit-ai/express';
-import express from 'express';
+import { genkitRouter } from 'genkit/beta/http';
+import { serve } from 'genkit/http/node';
 import { weatherAgent } from './weather-agent.js';
 
-const app = express();
-app.use(express.json());
-
-// Main turn endpoint:
-app.post('/api/weatherAgent', expressHandler(weatherAgent));
-
-// Optional companions (needed for snapshot restore / branching / background):
-app.post(
-  '/api/weatherAgent/getSnapshot',
-  expressHandler(weatherAgent.getSnapshotDataAction)
-);
-app.post(
-  '/api/weatherAgent/abort',
-  expressHandler(weatherAgent.abortAgentAction)
+const api = genkitRouter({ basePath: '/api', cors: true }).addAgent(
+  weatherAgent,
+  { public: true } // or { contextProvider: bearerAuth }
 );
 
-app.listen(8080);
+await serve(api, { port: 8080 });
 ```
 
-For serving multiple agents, CORS/streaming headers for browser clients, a
-static
-web UI, and other host frameworks (Next.js, Firebase), see
+For mounting inside Express, Next.js App Router, Hono/Fetch runtimes, or
+Fastify, plus CORS and static web UI hosting, see
 [Deploying agents](agents-deployment.md).
 
 ## Consume an agent from a client (`remoteAgent`)

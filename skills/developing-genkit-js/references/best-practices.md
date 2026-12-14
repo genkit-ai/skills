@@ -22,12 +22,16 @@
 
 ## Schema Definition
 
--   **Use `z` from `genkit`**: Always import `z` from the `genkit` package to
-    ensure compatibility.
+-   **Install `zod` v4 (`^4.2.0`) or use any Standard Schema**: `zod` is a peer
+    dependency of `genkit` v2 (still re-exported as
+    `import { z } from 'genkit'`).
+    Flows, tools, and agent custom state also accept any Standard Schema +
+    Standard JSON Schema library (`GenkitSchema`), such as Zod 4.2+, ArkType, or
+    Valibot (`toStandardJsonSchema()` from `@valibot/to-json-schema`).
     ```ts
     import { z } from "genkit";
     ```
--   **Descriptive Schemas**: Use `.describe()` on Zod fields. LLMs use these
+-   **Descriptive Schemas**: Use `.describe()` on schema fields. LLMs use these
     descriptions to understand how to populate the fields.
 
 ## Flow and Tool Design
