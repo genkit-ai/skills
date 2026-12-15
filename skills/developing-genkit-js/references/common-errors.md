@@ -47,7 +47,7 @@ syntax updates.
   // Using string identifier
   await ai.generate({ model: 'googleai/gemini-flash-latest', ...});
   // Or
-  await ai.generate({ model: 'vertexai/gemini-3.5-flash', ...});
+  await ai.generate({ model: 'vertexai/gemini-3.8-flash', ...});
   ```
 - **Incorrect**: Using imported model objects directly or string identifiers
   without plugin name.
@@ -69,7 +69,7 @@ syntax updates.
   model: googleAI.model('gemini-1.5-flash') // DEPRECATED (Use gemini-flash-latest instead)
   ```
 - **Vertex AI**: Does not serve `-latest` aliases. Use a versioned ID such as
-  `vertexai/gemini-3.5-flash`.
+  `vertexai/gemini-3.8-flash`.
 
 ### Response Access
 
