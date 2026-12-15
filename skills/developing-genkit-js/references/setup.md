@@ -11,7 +11,7 @@ your best judgment when following them.
    image based on a prompt and selectable style. If the current workspace is not
    empty, you will create a simple example flow to help get the user started.
 2. Check to see if any Genkit provider plugin (such as `@genkit-ai/google-genai`
-   or `@genkit-ai/oai-compat` or others, may start with `genkitx-*`) is
+   or `@genkit-ai/compat-oai` or others, may start with `genkitx-*`) is
    installed.
    - If not, ask the user which provider they want to use.
    - **For non-Google providers**: Use `genkit docs:search "plugins"` to find

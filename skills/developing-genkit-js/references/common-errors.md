@@ -1,12 +1,12 @@
 # Common Errors & Pitfalls
 
 - [When Typecheck Fails](#when-typecheck-fails): Lines 13-16
-- [Genkit v1.x vs Pre-1.0 Migration](#genkit-v1x-vs-pre-10-migration): Lines 18-124
-- [Zod and Schema Errors](#zod-and-schema-errors): Lines 126-135
-- [Tool Usage](#tool-usage): Lines 137-142
-- [Handling Failures in Tool Loops](#handling-failures-in-tool-loops): Lines 144-175
-- [Multimodal and Image Generation](#multimodal-and-image-generation): Lines 177-187
-- [Audio and Speech Generation](#audio-and-speech-generation): Lines 189-196
+- [Genkit v1.x vs Pre-1.0 Migration](#genkit-v1x-vs-pre-10-migration): Lines 18-126
+- [Zod and Schema Errors](#zod-and-schema-errors): Lines 128-137
+- [Tool Usage](#tool-usage): Lines 139-144
+- [Handling Failures in Tool Loops](#handling-failures-in-tool-loops): Lines 146-177
+- [Multimodal and Image Generation](#multimodal-and-image-generation): Lines 179-189
+- [Audio and Speech Generation](#audio-and-speech-generation): Lines 191-198
 
 ---
 
@@ -47,7 +47,7 @@ syntax updates.
   // Using string identifier
   await ai.generate({ model: 'googleai/gemini-flash-latest', ...});
   // Or
-  await ai.generate({ model: 'vertexai/gemini-flash-latest', ...});
+  await ai.generate({ model: 'vertexai/gemini-3.8-flash', ...});
   ```
 - **Incorrect**: Using imported model objects directly or string identifiers
   without plugin name.
@@ -56,7 +56,7 @@ syntax updates.
   await ai.generate({ model: 'gemini-flash-latest', ... }); // INCORRECT (No plugin prefix)
   ```
 
-### Model Selection (Gemini)
+### Model Selection (Google AI)
 
 - **Preferred**: Use latest model aliases (e.g. `gemini-flash-latest`) for best
   performance and features.
@@ -68,6 +68,8 @@ syntax updates.
   ```ts
   model: googleAI.model('gemini-1.5-flash') // DEPRECATED (Use gemini-flash-latest instead)
   ```
+- **Vertex AI**: Does not serve `-latest` aliases. Use a versioned ID such as
+  `vertexai/gemini-3.8-flash`.
 
 ### Response Access
 
