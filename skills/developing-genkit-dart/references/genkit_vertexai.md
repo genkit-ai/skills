@@ -26,7 +26,7 @@ void main() async {
   );
 
   final response = await ai.generate(
-    model: vertexAI.gemini('gemini-3.6-flash'),
+    model: vertexAI.gemini('gemini-3.8-flash'),
     prompt: 'Tell me a joke about a developer.',
     use: [retry()],
   );
@@ -43,7 +43,7 @@ void main() async {
 
 ## Model IDs
 
-Use versioned Vertex model IDs (`gemini-3.6-flash`, `gemini-3.1-pro-preview`,
+Use versioned Vertex model IDs (`gemini-3.8-flash`, `gemini-3.1-pro-preview`,
 `gemini-3.5-flash-lite`, ...). The Gemini API's `-latest` aliases
 (`gemini-flash-latest`, `gemini-pro-latest`) **do not exist on Vertex** and
 fail at request time. Vertex TTS models use their own IDs (e.g.
@@ -51,7 +51,7 @@ fail at request time. Vertex TTS models use their own IDs (e.g.
 
 ```dart
 final response = await ai.generate(
-  model: vertexAI.gemini('gemini-3.6-flash'),
+  model: vertexAI.gemini('gemini-3.8-flash'),
   prompt: 'What are the top tech news stories this week?',
   config: GeminiOptions(
     thinkingConfig: GeminiThinkingConfig(thinkingLevel: 'LOW'),

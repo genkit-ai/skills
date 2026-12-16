@@ -287,7 +287,7 @@ Hooks `WrapModel`.
 ai.WithUse(&middleware.Fallback{
     Models: []ai.ModelRef{
         googlegenai.ModelRef("googleai/gemini-flash-latest", nil),
-        googlegenai.ModelRef("vertexai/gemini-flash-latest", nil),
+        googlegenai.ModelRef("vertexai/gemini-3.8-flash", nil),
     },
     // default Statuses: UNAVAILABLE, DEADLINE_EXCEEDED, RESOURCE_EXHAUSTED,
     // ABORTED, INTERNAL, NOT_FOUND, UNIMPLEMENTED
