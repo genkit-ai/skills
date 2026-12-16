@@ -20,7 +20,7 @@ void main() async {
     plugins: [
       vertexAI(
         projectId: 'my-project', // default: $GOOGLE_CLOUD_PROJECT / $GCLOUD_PROJECT
-        location: 'us-central1', // default: 'global'
+        location: 'global', // default
       ),
     ],
   );

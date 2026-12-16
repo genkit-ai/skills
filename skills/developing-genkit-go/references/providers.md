@@ -46,7 +46,7 @@ g := genkit.Init(ctx, genkit.WithPlugins(&googlegenai.VertexAI{}))
 ```
 
 **Env vars:** `GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION` (or
-`GOOGLE_CLOUD_REGION`)
+`GOOGLE_CLOUD_REGION`). Set the location to `global` for `gemini-3.8-flash`.
 
 Uses Application Default Credentials (`gcloud auth application-default login`).
 
