@@ -46,15 +46,15 @@ g := genkit.Init(ctx, genkit.WithPlugins(&googlegenai.VertexAI{}))
 ```
 
 **Env vars:** `GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION` (or
-`GOOGLE_CLOUD_REGION`)
+`GOOGLE_CLOUD_REGION`). Set the location to `global` for `gemini-3.8-flash`.
 
 Uses Application Default Credentials (`gcloud auth application-default login`).
 
-Model names follow the format `vertexai/<model-id>`. Same model IDs as Google
-AI.
+Model names follow the format `vertexai/<model-id>`. Vertex AI does not serve
+the Gemini API's `-latest` aliases, so use a versioned model ID.
 
 ```go
-ai.WithModelName("vertexai/gemini-flash-latest")
+ai.WithModelName("vertexai/gemini-3.8-flash")
 ```
 
 ## Anthropic (Claude)

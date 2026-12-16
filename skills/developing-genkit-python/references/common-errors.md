@@ -193,7 +193,7 @@ Vertex plugin's known-model list omits them. Use a versioned ID:
 ```python
 from genkit_google_genai import VertexAI
 
-ai = Genkit(plugins=[VertexAI(location='us-central1')], model=VertexAI.gemini('gemini-3.5-flash'))
+ai = Genkit(plugins=[VertexAI(location='global')], model=VertexAI.gemini('gemini-3.8-flash'))
 ```
 
 ---
