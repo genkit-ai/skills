@@ -3,34 +3,34 @@
 This reference contains minimal, reproducible examples (MREs) for common Genkit
 patterns.
 
-> **Disclaimer**: These examples use **Google AI** models (`googleAI`,
+> **Disclaimer**: These examples use **Google GenAI** models (`googleGenAI`,
 > `gemini-*`) for demonstration. The patterns apply to **any provider**. To use
 > a different provider:
-> 1. Search the docs for the correct plugin: `genkit docs:search "plugins"`.
+> 1. Search the docs for the correct plugin: `genkit docs search "plugins"`.
 > 2. Install and configure the plugin.
 > 3. Swap the model reference in the code.
 
 - [Basic Text Generation](#basic-text-generation): Lines 22-36
 - [Structured Output](#structured-output): Lines 38-59
 - [Streaming](#streaming): Lines 61-76
-- [Advanced Configuration](#advanced-configuration): Lines 78-115
-- [Multimodal Generation](#multimodal-generation): Lines 117-178
-- [Embeddings](#embeddings): Lines 180-214
+- [Advanced Configuration](#advanced-configuration): Lines 78-126
+- [Multimodal Generation](#multimodal-generation): Lines 128-189
+- [Embeddings](#embeddings): Lines 191-225
 
 ---
 
 ## Basic Text Generation
 
 ```ts
-import { genkit } from "genkit";
-import { googleAI } from "@genkit-ai/google-genai";
+import { genkit } from 'genkit';
+import { googleGenAI } from '@genkit-ai/google-genai';
 
 const ai = genkit({
-  plugins: [googleAI()],
+  plugins: [googleGenAI()],
 });
 
 const { text } = await ai.generate({
-  model: googleAI.model('gemini-flash-latest'),
+  model: googleGenAI.model('gemini-flash-latest'),
   prompt: 'Tell me a story in a pirate accent',
 });
 ```
@@ -46,7 +46,7 @@ const JokeSchema = z.object({
 });
 
 const response = await ai.generate({
-  model: googleAI.model('gemini-flash-latest'),
+  model: googleGenAI.model('gemini-flash-latest'),
   prompt: 'Tell me a joke about developers.',
   output: { schema: JokeSchema },
 });
@@ -62,7 +62,7 @@ if (joke) {
 
 ```ts
 const { stream, response } = ai.generateStream({
-  model: googleAI.model('gemini-flash-latest'),
+  model: googleGenAI.model('gemini-flash-latest'),
   prompt: 'Tell a long story about a developer using Genkit.',
 });
 
@@ -83,7 +83,7 @@ Enable "thinking" process for complex reasoning tasks.
 
 ```ts
 const response = await ai.generate({
-  model: googleAI.model('gemini-pro-latest'),
+  model: googleGenAI.model('gemini-pro-latest'),
   prompt: 'what is heavier, one kilo of steel or one kilo of feathers',
   config: {
     thinkingConfig: {
@@ -99,18 +99,29 @@ const response = await ai.generate({
 Enable models to access current information via Google Search.
 
 ```ts
+import type { GroundingMetadata, TextAnnotation } from '@genkit-ai/google-genai';
+
 const response = await ai.generate({
-  model: googleAI.model('gemini-flash-latest'),
+  model: googleGenAI.model('gemini-flash-latest'),
   prompt: 'What are the top tech news stories this week?',
   config: {
-    googleSearchRetrieval: true,
+    googleSearch: {},
   },
 });
 
-// Access grounding metadata (sources)
-const groundingMetadata = (response.custom as any)?.candidates?.[0]?.groundingMetadata;
-if (groundingMetadata) {
-  console.log('Sources:', groundingMetadata.groundingChunks);
+// Interactions API models (such as gemini-flash-latest) attach citations as
+// annotations on text parts:
+const annotations = response.message?.content.flatMap(
+  (part) => (part.metadata?.annotations as TextAnnotation[] | undefined) ?? []
+);
+
+// Legacy generateContent models expose grounding, urlContext, citations, and
+// safetyRatings on response.message.metadata:
+const grounding = response.message?.metadata?.grounding as
+  | GroundingMetadata
+  | undefined;
+if (grounding) {
+  console.log('Sources:', grounding.groundingChunks);
 }
 ```
 
@@ -124,7 +135,7 @@ Image settings (aspect ratio, size) go in `config.imageConfig`.
 ```ts
 // Generate an image
 const { media } = await ai.generate({
-  model: googleAI.model('gemini-nano-banana-2.1'),
+  model: googleGenAI.model('gemini-nano-banana-2.1'),
   config: { responseModalities: ['TEXT', 'IMAGE'] },
   prompt: "generate a picture of a unicorn wearing a space suit on the moon",
 });
@@ -134,7 +145,7 @@ const { media } = await ai.generate({
 ```ts
 // Edit an image
 const { media } = await ai.generate({
-  model: googleAI.model('gemini-nano-banana-2.1'),
+  model: googleGenAI.model('gemini-nano-banana-2.1'),
   config: { responseModalities: ['TEXT', 'IMAGE'] },
   prompt: [
     { text: "change the person's outfit to a banana costume" },
@@ -152,7 +163,7 @@ import { Buffer } from 'node:buffer';
 import { writeFile } from 'node:fs/promises';
 
 const { media } = await ai.generate({
-  model: googleAI.model('gemini-3.8-flash-tts'),
+  model: googleGenAI.model('gemini-3.8-flash-tts'),
   config: {
     speechConfig: {
       voiceConfig: {
@@ -175,12 +186,12 @@ if (media?.url) {
 Older preview TTS models (`gemini-2.5-*-preview-tts`,
 `gemini-3.1-flash-tts-preview`)
 are deprecated and return raw PCM that needs conversion to WAV. Run
-`genkit docs:search "speech audio"` for conversion code.
+`genkit docs search "speech audio"` for conversion code.
 
 ## Embeddings
 
 ```ts
-const embedder = googleAI.embedder('gemini-embedding-001');
+const embedder = googleGenAI.embedder('gemini-embedding-001');
 
 const embeddings = await ai.embed({ embedder, content: 'The sky is blue.' });
 const vector = embeddings[0].embedding; // number[]
@@ -200,13 +211,13 @@ await ai.embed({
 
 Common embedders: `gemini-embedding-001` (text), `gemini-embedding-2`
 (multimodal: text, image, video). Plain string ids
-(`embedder: 'googleai/gemini-embedding-001'`) also work.
+(`embedder: 'googlegenai/gemini-embedding-001'`) also work.
 
 Multimodal input is passed as a document:
 
 ```ts
 const imageEmbeddings = await ai.embed({
-  embedder: googleAI.embedder('gemini-embedding-2'),
+  embedder: googleGenAI.embedder('gemini-embedding-2'),
   content: {
     content: [{ media: { url: 'data:image/png;base64,...', contentType: 'image/png' } }],
   },

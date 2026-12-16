@@ -41,10 +41,10 @@ Progressive disclosure — read the file for the level you need:
 - [Define an agent](#define-an-agent): Lines 64-102
 - [Agents and middleware go hand in hand](#agents-and-middleware-go-hand-in-hand): Lines 104-144
 - [Chat with an agent (server-side)](#chat-with-an-agent-server-side): Lines 146-168
-- [Verify an agent from the CLI (flow:run)](#verify-an-agent-from-the-cli-flowrun): Lines 170-187
-- [Serve an agent over HTTP](#serve-an-agent-over-http): Lines 189-222
-- [Consume an agent from a client (remoteAgent)](#consume-an-agent-from-a-client-remoteagent): Lines 224-252
-- [Client-managed state (no server store)](#client-managed-state-no-server-store): Lines 254-301
+- [Verify an agent from the CLI (agent run)](#verify-an-agent-from-the-cli-agent-run): Lines 170-183
+- [Serve an agent over HTTP](#serve-an-agent-over-http): Lines 185-218
+- [Consume an agent from a client (remoteAgent)](#consume-an-agent-from-a-client-remoteagent): Lines 220-248
+- [Client-managed state (no server store)](#client-managed-state-no-server-store): Lines 250-297
 
 ---
 
@@ -53,11 +53,11 @@ Progressive disclosure — read the file for the level you need:
 ```ts
 // genkit.ts - note the `genkit/beta` import (required for agents)
 import { genkit } from 'genkit/beta';
-import { googleAI } from '@genkit-ai/google-genai';
+import { googleGenAI } from '@genkit-ai/google-genai';
 
 export const ai = genkit({
-  plugins: [googleAI()],
-  model: googleAI.model('gemini-flash-latest'),
+  plugins: [googleGenAI()],
+  model: googleGenAI.model('gemini-flash-latest'),
 });
 ```
 
@@ -167,24 +167,20 @@ for await (const chunk of turn.stream) {
 const final = await turn.response;
 ```
 
-## Verify an agent from the CLI (`flow:run`)
+## Verify an agent from the CLI (`agent run`)
 
-`genkit flow:run` only runs **flows**, not agents, so you can't `flow:run` an
-agent directly. To exercise an agent from the CLI (e.g. a quick,
-self-terminating
-check), wrap one turn in a throwaway flow and run that:
+Use `genkit agent run` to exercise a registered agent directly from the CLI
+(supports `--prompt`/`-p`, `--session-id`, `--snapshot-id`, `--state`, `--json`,
+and `--fields`):
 
-```ts
-import { z } from 'genkit';
-import { weatherAgent } from './weather-agent.js';
-import { ai } from './genkit.js';
-
-export const tryWeatherAgent = ai.defineFlow(
-  { name: 'tryWeatherAgent', inputSchema: z.string(), outputSchema: z.string() },
-  async (message) => (await weatherAgent.chat().send(message)).text
-);
-// genkit flow:run tryWeatherAgent '"Weather in Tokyo?"' -- npx tsx src/index.ts
+```bash
+genkit agent run weatherAgent --prompt "Weather in Tokyo?" -- npx tsx src/index.ts
+genkit agent run weatherAgent -p "And Paris?" --session-id sess_123 -- npx tsx src/index.ts
 ```
+
+Use `genkit agent list -- npx tsx src/index.ts` and
+`genkit agent view weatherAgent -- npx tsx src/index.ts` to inspect registered
+agents, and `genkit trace list --session-id <id>` to filter traces by session.
 
 ## Serve an agent over HTTP
 

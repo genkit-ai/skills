@@ -21,6 +21,7 @@ void main() async {
       vertexAI(
         projectId: 'my-project', // default: $GOOGLE_CLOUD_PROJECT / $GCLOUD_PROJECT
         location: 'global', // default
+        apiVersion: 'v1beta1', // 'v1' or 'v1beta1' (default)
       ),
     ],
   );
@@ -38,8 +39,15 @@ void main() async {
   `gcloud auth application-default login`; on Cloud Run and other Google Cloud
   runtimes it is automatic. The account needs `roles/aiplatform.user`.
 - **No API key.** For API-key access use `genkit_google_genai` (`googleAI()`).
-- `authClient:` takes your own authenticated `http.Client`; the plugin never
-  closes it.
+- **`apiVersion:`** sets `'v1'` or `'v1beta1'` (default) in request paths for
+  model calls, Interactions API, and model listing; a per-request `apiVersion`
+  in `GeminiOptions` or `LyriaOptions` wins over the plugin option. `baseUrl`
+  (a Gemini API option) is ignored with a warning because the host comes from
+  `location`.
+- **`authClient:`** takes your own authenticated `http.Client`; the plugin never
+  closes it. Cancellation aborts in-flight requests when the client forwards
+  requests as-is (clients that copy requests, such as `googleapis_auth`'s, land
+  cancellation once the request returns).
 
 ## Model IDs
 

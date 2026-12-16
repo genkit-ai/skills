@@ -20,7 +20,7 @@ companion actions:
 - [A reusable helper for several agents (manual wiring)](#a-reusable-helper-for-several-agents-manual-wiring): Lines 79-125
 - [CORS for browser clients](#cors-for-browser-clients): Lines 127-154
 - [Registering agents](#registering-agents): Lines 156-163
-- [Verifying locally](#verifying-locally): Lines 165-188
+- [Verifying locally](#verifying-locally): Lines 165-187
 
 ---
 
@@ -183,6 +183,5 @@ curl -s localhost:8080/api/weatherAgent \
   -d '{"data":{"message":{"role":"user","content":[{"text":"And Paris?"}]}},"init":{"sessionId":"<id>"}}'
 ```
 
-You can also exercise an agent from the CLI by wrapping one turn in a throwaway
-flow and using `genkit flow:run` (see
-[agents.md](agents.md#verify-an-agent-from-the-cli-flowrun)).
+You can also exercise an agent directly from the CLI using `genkit agent run`
+(see [agents.md](agents.md#verify-an-agent-from-the-cli-agent-run)).

@@ -164,38 +164,41 @@ agent playground, and browsing traces:
 ```bash
 genkit start -- dart run main.dart
 genkit start --noui -- dart run main.dart   # same, without the Dev UI (still a persistent server)
-genkit start:flutter -- -d chrome           # Flutter apps: wires up the --dart-define flags for traces
+genkit start --flutter -- -d chrome         # Flutter apps: wires up the --dart-define flags for traces
 ```
 `genkit start` runs until you stop it with Ctrl+C. That is expected and correct
 for the common cases: a server your web/mobile app calls, or an interactive CLI
 you exit yourself. `--noui` only drops the Dev UI; it is **not** a one-shot
 command and will not exit on its own. Do **not** use `genkit start` as a
-blocking step in automated/non-interactive contexts; use `flow:run` (below) for
-that.
+blocking step in automated/non-interactive contexts; use `flow run` or
+`agent run` (below) for that.
 
 **Non-interactive use (agents/CI):** add the global `--non-interactive` flag
 before `--` so the CLI uses defaults and never blocks on a prompt (e.g. the
 first-run analytics notice):
-`genkit start --non-interactive -- dart run main.dart` (works with `flow:run`
-too).
+`genkit start --non-interactive -- dart run main.dart` (works with `flow run`
+and `agent run` too).
 
-**Run a flow (`flow:run`):** invoke a specific flow by name from the CLI. Append
+**Run a flow (`flow run`):** invoke a specific flow by name from the CLI. Append
 your run command after `--` to spin up the runtime just for this run (the
 command runs as-is to register your flows):
 ```bash
-genkit flow:run myFlow '{"data": "input"}' -- dart run main.dart
+genkit flow run myFlow '{"data": "input"}' -- dart run main.dart
 ```
 This is **self-terminating**: it runs the flow once, prints a `Trace ID`, then
 exits, so it's the right choice for a quick, non-interactive check (unlike
-`genkit start`). Note: `flow:run` runs **flows** (`ai.defineFlow`), not agents;
-you can't `flow:run` an agent (`ai.defineAgent`) directly. To exercise an agent
-from the CLI, wrap one turn in a throwaway flow and run that (see
-[Agents](references/agents.md)). Traces for this run can be inspected using the
-trace commands below.
+`genkit start`). Traces for this run can be inspected using the trace commands
+below.
+
+**Run an agent (`agent run`):** invoke a registered agent directly from the CLI
+(supports `--prompt`/`-p`, `--session-id`, `--snapshot-id`, and `--state`):
+```bash
+genkit agent run weatherAgent --prompt "Weather in Tokyo?" -- dart run main.dart
+```
 
 **Gotcha: top-level `final` declarations are lazy.** Flows and agents defined as
 top-level `final` register with Genkit only when the symbol is first evaluated.
-An empty `main()` registers nothing, so `flow:run` fails with
+An empty `main()` registers nothing, so `flow run` / `agent run` fails with
 `Process exited before runtime was ready`. Reference the flow/agent symbols from
 `main()` (or import a module that does) so their `define*` calls actually run.
 
@@ -203,21 +206,22 @@ An empty `main()` registers nothing, so `flow:run` fails with
 tool calls, latencies, and errors. Inspect from the terminal after any run under
 `genkit start`:
 ```bash
-genkit trace:list                        # find recent trace IDs
-genkit trace:get <traceId>               # full trace details (inputs, outputs, tool calls, errors)
-genkit trace:get <traceId> --format json # machine-readable JSON, safe to pipe into jq or other parsers
+genkit trace list                                    # find recent trace IDs (supports --session-id)
+genkit trace view <traceId>                          # full trace details (inputs, outputs, tool calls, errors)
+genkit trace view <traceId> --json                   # machine-readable JSON, safe to pipe into jq or other parsers
+genkit trace list --json --fields traceId,sessionId  # project specific JSON fields
 ```
 
-For machine-readable output, pass `--format json` to get clean JSON you can pipe
-into `jq` or other parsers. The **default** output is human-oriented (banner/log
-lines, possible truncation on large traces), so don't pipe that form directly;
-use `--format json`, grep, or the Dev UI trace viewer.
+For machine-readable output, pass `--json` (and optionally `--fields <a,b>`) to
+get clean JSON you can pipe into `jq` or other parsers. The **default** output
+is human-oriented (banner/log lines, possible truncation on large traces), so
+don't pipe that form directly; use `--json`, grep, or the Dev UI trace viewer.
 
 **Documentation:**
 ```bash
-genkit docs:search "streaming" dart
-genkit docs:list dart
-genkit docs:read dart/flows.md
+genkit docs search "streaming" dart
+genkit docs list dart
+genkit docs view dart/flows.md
 ```
 
 ## Plugin Ecosystem
@@ -239,7 +243,7 @@ for the plugin:
 | `genkit_mcp` | [references/genkit_mcp.md](references/genkit_mcp.md) | Load for Model Context Protocol integration (Server, Host, and Client capabilities). |
 | `genkit_chrome` | [references/genkit_chrome.md](references/genkit_chrome.md) | Load for Running Gemini Nano locally inside the Chrome browser using the Prompt API. |
 | `genkit_shelf` | [references/genkit_shelf.md](references/genkit_shelf.md) | Load for serving flows/models/agents over HTTP: `GenkitRouter` (core `package:genkit/io.dart`, standalone `dart:io`) and mounting it into Shelf apps. |
-| `genkit_firebase_ai` | [references/genkit_firebase_ai.md](references/genkit_firebase_ai.md) | Load for calling Gemini directly from Flutter apps via Firebase AI Logic (App Check, Remote Config model names, grounding, image/TTS, Live API, `genkit start:flutter`). |
+| `genkit_firebase_ai` | [references/genkit_firebase_ai.md](references/genkit_firebase_ai.md) | Load for calling Gemini directly from Flutter apps via Firebase AI Logic (App Check, Remote Config model names, grounding, image/TTS, Live API, `genkit start --flutter`). |
 | `genkit_a2ui` | [references/a2ui.md](references/a2ui.md) | Load for A2UI (Agent-to-UI): streaming generative UI surfaces via the `a2ui()` middleware, rendered on Flutter with `a2ui_flutter`. |
 
 ## External Dependencies

@@ -11,10 +11,10 @@ your best judgment when following them.
    image based on a prompt and selectable style. If the current workspace is not
    empty, you will create a simple example flow to help get the user started.
 2. Check to see if any Genkit provider plugin (such as `@genkit-ai/google-genai`
-   or `@genkit-ai/compat-oai` or others, may start with `genkitx-*`) is
+   or `@genkit-ai/openai` or others, may start with `genkitx-*`) is
    installed.
    - If not, ask the user which provider they want to use.
-   - **For non-Google providers**: Use `genkit docs:search "plugins"` to find
+   - **For non-Google providers**: Use `genkit docs search "plugins"` to find
      the correct package and installation instructions.
    - If they have no preference, default to `@genkit-ai/google-genai` for a
      quick start.
@@ -33,13 +33,13 @@ your best judgment when following them.
 ```ts
 import { genkit, z } from 'genkit';
 // Import your chosen provider plugin here. Example:
-import { googleAI } from '@genkit-ai/google-genai';
+import { googleGenAI } from '@genkit-ai/google-genai';
 
 export const ai = genkit({
   plugins: [
-    googleAI(), // Add your provider plugin here
+    googleGenAI(), // Add your provider plugin here
   ],
-  model: googleAI.model('gemini-flash-latest'), // Set your provider's model here
+  model: googleGenAI.model('gemini-flash-latest'), // Set your provider's model here
 });
 
 export { z };
@@ -75,14 +75,16 @@ import './genkit.js';
 ## Next Steps and Troubleshooting
 
 - **Documentation**: Use the [CLI](docs-and-cli.md) to access documentation
-  (e.g., `genkit docs:search`).
+  (e.g., `genkit docs search`).
 - **Building Flows**: See [examples.md](examples.md) for patterns on creating
   flows, adding tools, and advanced configuration.
 - **Running & Verifying**: `npm run genkit:dev` is the default dev loop
   (persistent, serves the Dev UI). For a quick, non-interactive check that exits
   on its own, run a single flow with
-  `genkit flow:run <flow> '<input>' -- npx tsx {sourceDir}/ai/index.ts` and
-  inspect it with `genkit trace:get <id>`. See
+  `genkit flow run <flow> '<input>' -- npx tsx {sourceDir}/ai/index.ts` (or an
+  agent with
+  `genkit agent run <agent> --prompt '...' -- npx tsx {sourceDir}/ai/index.ts`)
+  and inspect it with `genkit trace view <id>`. See
   [docs-and-cli.md](docs-and-cli.md).
 - **Troubleshooting**: If you encounter issues during setup or initialization,
   check [common-errors.md](common-errors.md) for solutions.

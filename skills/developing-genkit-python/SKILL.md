@@ -105,7 +105,10 @@ Every symbol lives in one public module (never import private `_` submodules;
 see [Migrating from 0.12 to 0.13](references/migrating-from-0.12.md) if a 0.12
 symbol moved):
 
-- **Core app**: `from genkit import Genkit, FlowContext, ToolContext, Message, Part, Role, Media, Document, MultipartToolResponse, PublicError, GenkitError, Failure, ErrorReason`
+- **Core app**:
+  `from genkit import Genkit, FlowContext, ToolContext, Prompt,
+  PromptDescription, Message, Part, Role, Media, Document,
+  MultipartToolResponse, PublicError, GenkitError, Failure, ErrorReason`
 - **Google GenAI & Vertex AI**: `from genkit_google_genai import GoogleAI, VertexAI, GeminiConfig, GeminiImageConfig, GeminiTtsConfig`
 - **Other providers**: `from genkit_vertexai import ModelGarden` ·
   `from genkit_anthropic import Anthropic, AnthropicConfig` ·
@@ -185,7 +188,7 @@ genkit start --noui -- uv run src/main.py   # persistent runtime without opening
 ```
 `genkit start` runs until stopped with Ctrl+C (even with `--noui`). Do **not**
 run `genkit start` as a blocking step in automated/non-interactive scripts; use
-`flow:run` instead.
+`flow run` or `agent run` instead.
 
 **Non-interactive use (agents/CI):** pass `--non-interactive` before `--` so the
 CLI never blocks on prompts:
@@ -193,22 +196,28 @@ CLI never blocks on prompts:
 genkit start --non-interactive -- uv run src/main.py
 ```
 
-**One-shot flow execution (`flow:run`):** spins up the runtime, invokes one
+**One-shot flow execution (`flow run`):** spins up the runtime, invokes one
 `@ai.flow()` by name, prints a `Trace ID`, and exits:
 ```bash
-genkit flow:run myFlow '{"data": "input"}' -- uv run src/main.py
+genkit flow run myFlow '{"data": "input"}' -- uv run src/main.py
 ```
-Note: `flow:run` invokes flows (`@ai.flow()`), not agents (`ai.define_agent`).
-Wrap a single agent turn in a helper flow to exercise it via `flow:run` (see
-[Agents](references/agents.md)).
+
+**One-shot agent execution (`agent run`):** invoke a registered agent directly
+from the CLI (supports `--prompt`/`-p`, `--session-id`, `--snapshot-id`, and
+`--state`):
+```bash
+genkit agent run concierge --prompt "Recommend a quiet dinner spot." -- uv run src/main.py
+```
 
 **Inspecting traces:**
 ```bash
-genkit trace:list                        # list recent trace IDs
-genkit trace:get <traceId>               # human-readable trace inspection
-genkit trace:get <traceId> --format json # machine-readable JSON for jq / scripts
+genkit trace list                                    # list recent trace IDs (supports --session-id)
+genkit trace view <traceId>                          # human-readable trace inspection
+genkit trace view <traceId> --json                   # machine-readable JSON for jq / scripts
+genkit trace list --json --fields traceId,sessionId  # project specific JSON fields
 ```
-Always pass `--format json` when piping into `jq` or other parsers.
+Always pass `--json` (and optionally `--fields <a,b>`) when piping into `jq` or
+other parsers.
 
 See [Dev Workflow](references/dev-workflow.md) for the full pre-run checklist
 and Dev UI walkthrough.

@@ -47,15 +47,15 @@ Add `a2ui()` to your agent's `use` array. That is the whole server-side setup.
 `genkit({ plugins: [...] })`.
 
 ```ts
-import { googleAI } from '@genkit-ai/google-genai';
+import { googleGenAI } from '@genkit-ai/google-genai';
 import { a2ui } from '@genkit-ai/a2ui';
 import { genkit } from 'genkit/beta';
 
-const ai = genkit({ plugins: [googleAI()] });
+const ai = genkit({ plugins: [googleGenAI()] });
 
 export const uiAgent = ai.defineAgent({
   name: 'uiAgent',
-  model: googleAI.model('gemini-flash-latest'),
+  model: googleGenAI.model('gemini-flash-latest'),
   system:
     'You help users. Render an A2UI surface whenever a result is clearer ' +
     'shown than told (weather, comparisons, lists, forms). Keep prose brief; ' +
@@ -68,7 +68,7 @@ It works identically on a one-shot `ai.generate`:
 
 ```ts
 const res = await ai.generate({
-  model: googleAI.model('gemini-flash-latest'),
+  model: googleGenAI.model('gemini-flash-latest'),
   prompt: 'Show me the weather in Tokyo',
   use: [a2ui()],
 });
@@ -265,7 +265,7 @@ await loadCatalog(ai, { id: 'my-catalog', catalog: myCatalog });
 
 export const uiAgent = ai.defineAgent({
   name: 'uiAgent',
-  model: googleAI.model('gemini-flash-latest'),
+  model: googleGenAI.model('gemini-flash-latest'),
   use: [a2ui({ catalog: 'my-catalog', validate: 'strict' })],
 });
 ```

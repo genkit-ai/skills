@@ -6,8 +6,8 @@
 - [Step 3: Install Dependencies](#step-3-install-dependencies): Lines 55-65
 - [Step 4: Start the Dev UI](#step-4-start-the-dev-ui): Lines 69-114
 - [Step 5: Test in the Dev UI](#step-5-test-in-the-dev-ui): Lines 118-130
-- [CLI Commands](#cli-commands): Lines 134-183
-- [Troubleshooting](#troubleshooting): Lines 187-195
+- [CLI Commands](#cli-commands): Lines 134-189
+- [Troubleshooting](#troubleshooting): Lines 193-201
 
 ---
 
@@ -26,8 +26,8 @@ After generating or migrating code:
    - Exact Dev UI steps to exercise the flow or agent and inspect traces
 
 Do not run `genkit start` as an interactive blocking command on the developer's
-behalf unless explicitly asked; use `genkit flow:run` for automated one-shot
-verification.
+behalf unless explicitly asked; use `genkit flow run` or `genkit agent run` for
+automated one-shot verification.
 
 ---
 
@@ -146,40 +146,46 @@ genkit start --non-interactive -- uv run src/main.py      # CLI prompts take the
 genkit start --port 4001 -- uv run src/main.py            # Dev UI on another port
 ```
 
-**One-shot flow execution (`flow:run`):** with `-- <cmd>`, it starts the app,
+**One-shot flow execution (`flow run`):** with `-- <cmd>`, it starts the app,
 runs one `@ai.flow()` by its Python function name, prints `Result:` and
 `Trace ID:`, and exits:
 ```bash
-genkit flow:run order_flow '{"text": "smoked salmon tartine"}' -- uv run src/main.py
+genkit flow run order_flow '{"text": "smoked salmon tartine"}' -- uv run src/main.py
 # => Result:
 #    order: smoked salmon tartine
 #    Trace ID: 395f73c3d0d662c28711239a4354bf53
 ```
-Without `-- <cmd>`, `flow:run` targets a runtime already started by
+Without `-- <cmd>`, `flow run` targets a runtime already started by
 `genkit start` in the same directory, and fails with `No runtimes found` if none
-is running. A `str` input is a JSON string: `'"risotto"'`.
+is running. A `str` input is a JSON string: `'"risotto"'`. Use
+`genkit flow list` and `genkit flow view <name>` to inspect flows.
 
-`flow:run` runs `@ai.flow()` actions, not agents. Wrap one agent turn in a small
-flow to test it (see [Agents](agents.md#verify-an-agent-from-the-cli-flowrun)).
+**One-shot agent execution (`agent run`):** runs a registered agent directly
+(supports `--prompt`/`-p`, `--session-id`, `--snapshot-id`, and `--state`; see
+[Agents](agents.md#verify-an-agent-from-the-cli-agent-run)):
+```bash
+genkit agent run concierge --prompt "Recommend a quiet dinner spot." -- uv run src/main.py
+```
 
 **Inspecting traces from the terminal:**
 ```bash
-genkit trace:list --limit 5              # recent trace IDs with status, input, output
-genkit trace:get <traceId>               # human-readable execution tree
-genkit trace:get <traceId> --format json # machine-readable JSON: spans, attributes, input, output
+genkit trace list --limit 5                   # recent trace IDs with sessionId, status, input, output
+genkit trace list --session-id <sessionId>    # filter traces by agent session ID
+genkit trace view <traceId>                   # human-readable execution tree
+genkit trace view <traceId> --json            # machine-readable JSON: spans, attributes, input, output
 ```
-Always pass `--format json` when piping into `jq` or other parsers (without it,
-`trace:get` prints a human-readable execution tree):
+Always pass `--json` (and optionally `--fields <a,b>`) when piping into `jq` or
+other parsers (without it, `trace view` prints a human-readable execution tree):
 ```bash
-genkit trace:get <traceId> --format json | jq -r '.spans[].displayName'
+genkit trace view <traceId> --json | jq -r '.spans[].displayName'
 # => order_flow
 ```
 
 **Built-in CLI documentation lookup:**
 ```bash
-genkit docs:search "streaming" python
-genkit docs:list python
-genkit docs:read python/flows.md
+genkit docs search "streaming" python
+genkit docs list python
+genkit docs view python/flows.md
 ```
 
 ---

@@ -30,7 +30,7 @@ npm i @genkit-ai/otel @opentelemetry/sdk-node
 ```
 
 ```ts
-import { googleAI } from '@genkit-ai/google-genai';
+import { googleGenAI } from '@genkit-ai/google-genai';
 import { GenAiInstrumentation } from '@genkit-ai/otel';
 import { NodeSDK } from '@opentelemetry/sdk-node';
 import { genkit } from 'genkit';
@@ -50,7 +50,7 @@ configureInstrumentation(
 );
 
 // 3. Use Genkit as usual.
-const ai = genkit({ plugins: [googleAI()] });
+const ai = genkit({ plugins: [googleGenAI()] });
 ```
 
 What you get: `chat <model>` client spans with `gen_ai.request.*`,

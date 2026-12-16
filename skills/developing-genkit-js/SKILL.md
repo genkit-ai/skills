@@ -29,11 +29,11 @@ Ensure the `genkit` CLI is available.
 
 ```ts
 import { z, genkit } from 'genkit';
-import { googleAI } from '@genkit-ai/google-genai';
+import { googleGenAI } from '@genkit-ai/google-genai';
 
-// Initialize Genkit with the Google AI plugin
+// Initialize Genkit with the Google GenAI plugin
 const ai = genkit({
-  plugins: [googleAI()],
+  plugins: [googleGenAI()],
 });
 
 export const myFlow = ai.defineFlow({
@@ -42,7 +42,7 @@ export const myFlow = ai.defineFlow({
   outputSchema: z.string(),
 }, async (subject) => {
   const response = await ai.generate({
-    model: googleAI.model('gemini-flash-latest'),
+    model: googleGenAI.model('gemini-flash-latest'),
     prompt: `Tell me a joke about ${subject}`,
   });
   return response.text;
@@ -127,13 +127,13 @@ Genkit recently went through a major breaking API change. Your knowledge is
 outdated. You MUST lookup docs. Recommended:
 
 ```sh
-genkit docs:read js/get-started.md
-genkit docs:read js/flows.md
+genkit docs view js/get-started.md
+genkit docs view js/flows.md
 ```
 
 See [Common Errors](references/common-errors.md) for a list of deprecated APIs
-(e.g., `configureGenkit`, `response.text()`, `defineFlow` import) and their v1.x
-replacements.
+(e.g., `configureGenkit`, `response.text()`, `defineFlow` import) and v1.x/v2.x
+migration details.
 
 **ALWAYS verify information using the Genkit CLI or provided references.**
 
@@ -146,7 +146,7 @@ type errors, 404s, etc.):**
 2. Identify if the error matches a known pattern
 3. Apply the documented solution
 4. Only if not found in common-errors.md, then consult other sources (e.g.
-   `genkit docs:search`)
+   `genkit docs search`)
 
 **DO NOT:**
 
@@ -167,7 +167,7 @@ type errors, 404s, etc.):**
     Anthropic, Ollama, etc.).
     -   If the user does not specify a provider, default to **Google AI**.
     -   If the user asks about other providers, use
-        `genkit docs:search "plugins"` to find relevant documentation.
+        `genkit docs search "plugins"` to find relevant documentation.
 3.  **Detect Framework**: Check `package.json` to identify the runtime (Next.js,
     Firebase, Express).
     -   Look for `@genkit-ai/next`, `@genkit-ai/firebase`, or
@@ -197,11 +197,11 @@ type errors, 404s, etc.):**
 
 Use the Genkit CLI to find authoritative documentation:
 
-1.  **Search topics**: `genkit docs:search <query>`
-    -   Example: `genkit docs:search "streaming"`
-2.  **List all docs**: `genkit docs:list`
-3.  **Read a guide**: `genkit docs:read <path>`
-    -   Example: `genkit docs:read js/flows.md`
+1.  **Search topics**: `genkit docs search <query>`
+    -   Example: `genkit docs search "streaming"`
+2.  **List all docs**: `genkit docs list`
+3.  **Read a guide**: `genkit docs view <path>`
+    -   Example: `genkit docs view js/flows.md`
 
 ## CLI Usage (recommended)
 
@@ -228,41 +228,45 @@ blocking step in automated/non-interactive contexts.
 **Non-interactive use (agents/CI):** add the global `--non-interactive` flag
 before `--` so the CLI uses defaults and never blocks on a prompt (e.g. the
 first-run analytics notice):
-`genkit start --non-interactive -- npx tsx src/index.ts` (works with `flow:run`
-too).
+`genkit start --non-interactive -- npx tsx src/index.ts` (works with `flow run`
+and `agent run` too).
 
-**Run a flow (`flow:run`):** invoke a specific flow by name from the CLI. Append
+**Run a flow (`flow run`):** invoke a specific flow by name from the CLI. Append
 your run command after `--` to spin up the runtime just for this run (the
 command runs as-is to register your flows):
 ```bash
-genkit flow:run myFlow '{"data": "input"}' -- npx tsx src/index.ts
+genkit flow run myFlow '{"data": "input"}' -- npx tsx src/index.ts
 ```
 This is **self-terminating**: it runs the flow once, prints a `Trace ID`, then
-exits (inspect it with `genkit trace:get <id>`). That makes it the right choice
+exits (inspect it with `genkit trace view <id>`). That makes it the right choice
 for a quick, non-interactive check that must exit on its own, without blocking
 on `genkit start` or running the app directly (which skips traces). Always pass
-input JSON explicitly: `flow:run` sends `undefined` when omitted and does
-**not** fall back to a schema `.default()`. Note: `flow:run` runs **flows**
-(`ai.defineFlow`), not agents; you can't `flow:run` an agent (`ai.defineAgent`)
-directly. To exercise an agent from the CLI, wrap one turn in a throwaway flow
-and run that (see [Agents](references/agents.md)).
+input JSON explicitly: `flow run` sends `undefined` when omitted and does
+**not** fall back to a schema `.default()`.
+
+**Run an agent (`agent run`):** invoke a registered agent directly from the CLI
+(supports `--prompt`/`-p`, `--session-id`, `--snapshot-id`, and `--state`):
+```bash
+genkit agent run weatherAgent --prompt "Weather in Tokyo?" -- npx tsx src/index.ts
+```
 
 **Debugging with traces:** the fastest way to see prompts, model inputs/outputs,
 tool calls, latencies, and errors. Inspect from the terminal after any run under
 `genkit start`:
 ```bash
-genkit trace:list                        # find recent trace IDs
-genkit trace:get <traceId>               # full trace details (inputs, outputs, tool calls, errors)
-genkit trace:get <traceId> --format json # machine-readable JSON, safe to pipe into jq or other parsers
+genkit trace list                                    # find recent trace IDs (supports --session-id)
+genkit trace view <traceId>                          # full trace details (inputs, outputs, tool calls, errors)
+genkit trace view <traceId> --json                   # machine-readable JSON, safe to pipe into jq or other parsers
+genkit trace list --json --fields traceId,sessionId  # project specific JSON fields
 ```
 
-For machine-readable output, pass `--format json` to get clean JSON you can pipe
-into `jq` or other parsers. The **default** output is human-oriented (banner/log
-lines, possible truncation on large traces), so don't pipe that form directly;
-use `--format json`, grep, or the Dev UI trace viewer.
+For machine-readable output, pass `--json` (and optionally `--fields <a,b>`) to
+get clean JSON you can pipe into `jq` or other parsers. The **default** output
+is human-oriented (banner/log lines, possible truncation on large traces), so
+don't pipe that form directly; use `--json`, grep, or the Dev UI trace viewer.
 
-See [CLI Reference](references/docs-and-cli.md) for more commands, and
-`genkit --help` for the full list.
+See [CLI Reference](references/docs-and-cli.md) for `action`, `flow`, `agent`,
+`model`, and `trace` commands, and `genkit --help` for the full list.
 
 ## References
 

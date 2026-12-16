@@ -1,14 +1,15 @@
 # Dotprompt — Genkit Python
 
-- [What It Is](#what-it-is): Lines 15-20
-- [File Format](#file-format): Lines 22-65
-- [Python Setup](#python-setup): Lines 67-88
-- [Calling a Prompt (Prompt)](#calling-a-prompt-prompt): Lines 90-125
-- [Streaming from a Prompt](#streaming-from-a-prompt): Lines 127-145
-- [Render Without Generating](#render-without-generating): Lines 147-161
-- [Helpers](#helpers): Lines 163-187
-- [Variants and Partials](#variants-and-partials): Lines 189-196
-- [Prompts with Tools and Middleware](#prompts-with-tools-and-middleware): Lines 198-220
+- [What It Is](#what-it-is): Lines 16-21
+- [File Format](#file-format): Lines 23-66
+- [Python Setup](#python-setup): Lines 68-89
+- [Calling a Prompt (Prompt)](#calling-a-prompt-prompt): Lines 91-126
+- [Streaming from a Prompt](#streaming-from-a-prompt): Lines 128-146
+- [Render Without Generating](#render-without-generating): Lines 148-162
+- [Helpers](#helpers): Lines 164-188
+- [Variants and Partials](#variants-and-partials): Lines 190-197
+- [Discovering and Inspecting Prompts](#discovering-and-inspecting-prompts): Lines 199-222
+- [Prompts with Tools and Middleware](#prompts-with-tools-and-middleware): Lines 224-246
 
 ---
 
@@ -194,6 +195,31 @@ Use `{{list ingredients}}` in the `.prompt` body.
   `prompts/_disclaimer.prompt`) or register with
   `ai.define_partial('disclaimer', '...')`, then include via `{{>disclaimer}}`
   or `{{>disclaimer region=region}}`.
+
+## Discovering and Inspecting Prompts
+
+Use `await ai.list_prompts()` to list every prompt registered on the app (both
+code-defined prompts and `.prompt` files; plugins are initialized and `.prompt`
+files are loaded automatically). Variants appear as separate entries
+(`'greet.formal'`), subfolder prompts keep their folder (`'myns/a'`), and
+partials are excluded.
+
+Each returned `Prompt` handle exposes `.name` and `await prompt.describe()`,
+which returns a `PromptDescription` (`from genkit import PromptDescription`)
+with `name`, `description`, and `input_schema` (JSON schema dict or `None`):
+
+```python
+from genkit import PromptDescription
+
+prompts = await ai.list_prompts()
+for p in prompts:
+    info: PromptDescription = await p.describe()
+    print(info.name, info.description, info.input_schema)
+```
+
+`await ai.prompt('greet').describe()` also works directly on a looked-up handle
+(raises `GenkitError` with `NOT_FOUND` if unregistered, or
+`FAILED_PRECONDITION` for an unnamed `define_prompt`).
 
 ## Prompts with Tools and Middleware
 

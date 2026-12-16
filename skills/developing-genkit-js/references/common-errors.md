@@ -1,12 +1,13 @@
 # Common Errors & Pitfalls
 
-- [When Typecheck Fails](#when-typecheck-fails): Lines 13-16
-- [Genkit v1.x vs Pre-1.0 Migration](#genkit-v1x-vs-pre-10-migration): Lines 18-126
-- [Zod and Schema Errors](#zod-and-schema-errors): Lines 128-137
-- [Tool Usage](#tool-usage): Lines 139-144
-- [Handling Failures in Tool Loops](#handling-failures-in-tool-loops): Lines 146-177
-- [Multimodal and Image Generation](#multimodal-and-image-generation): Lines 179-189
-- [Audio and Speech Generation](#audio-and-speech-generation): Lines 191-198
+- [When Typecheck Fails](#when-typecheck-fails): Lines 14-17
+- [Genkit v1.x vs Pre-1.0 Migration](#genkit-v1x-vs-pre-10-migration): Lines 19-128
+- [Zod and Schema Errors](#zod-and-schema-errors): Lines 130-139
+- [Tool Usage](#tool-usage): Lines 141-152
+- [Handling Failures in Tool Loops](#handling-failures-in-tool-loops): Lines 154-198
+- [Plugin Migrations (Google GenAI and OpenAI)](#plugin-migrations-google-genai-and-openai): Lines 200-232
+- [Multimodal and Image Generation](#multimodal-and-image-generation): Lines 234-244
+- [Audio and Speech Generation](#audio-and-speech-generation): Lines 246-253
 
 ---
 
@@ -22,11 +23,11 @@ syntax updates.
 
 ### Package Imports
 
-- **Correct (v1.x)**: Import core functionality (zod, genkit) from the main
-  `genkit` package and plugins from their specific packages.
+- **Correct**: Import core functionality (zod, genkit) from the main `genkit`
+  package and plugins from their specific packages.
   ```ts
   import { z, genkit } from 'genkit';
-  import { googleAI } from '@genkit-ai/google-genai';
+  import { googleGenAI } from '@genkit-ai/google-genai';
   ```
 
 - **Incorrect (Pre-1.0)**: Importing from `@genkit-ai/ai`, `@genkit-ai/core`, or
@@ -41,13 +42,13 @@ syntax updates.
 - **Correct**: Use plugin-specific model factories or string identifiers
   (prefaced by plugin name).
   ```ts
-  // Using model factory (v1.x - Preferred)
-  await ai.generate({ model: googleAI.model('gemini-flash-latest'), ... });
+  // Using unified Google GenAI plugin (v2.x - Preferred)
+  await ai.generate({ model: googleGenAI.model('gemini-flash-latest'), ... });
 
   // Using string identifier
-  await ai.generate({ model: 'googleai/gemini-flash-latest', ...});
-  // Or
-  await ai.generate({ model: 'vertexai/gemini-3.8-flash', ...});
+  await ai.generate({ model: 'googlegenai/gemini-flash-latest', ... });
+  // Enterprise / Vertex AI (when configured with googleGenAI({ enterprise: true }))
+  await ai.generate({ model: 'googlegenai/gemini-3.8-flash', ... });
   ```
 - **Incorrect**: Using imported model objects directly or string identifiers
   without plugin name.
@@ -59,17 +60,18 @@ syntax updates.
 ### Model Selection (Google AI)
 
 - **Preferred**: Use latest model aliases (e.g. `gemini-flash-latest`) for best
-  performance and features.
+  performance and features on the Gemini Developer API.
   ```ts
-  model: googleAI.model('gemini-flash-latest') // PREFERRED
+  model: googleGenAI.model('gemini-flash-latest') // PREFERRED
   ```
 - **DEPRECATED**: Versioned legacy models (like `gemini-1.5-flash` or
   `gemini-2.5-flash`) should be updated to latest aliases.
   ```ts
-  model: googleAI.model('gemini-1.5-flash') // DEPRECATED (Use gemini-flash-latest instead)
+  model: googleGenAI.model('gemini-1.5-flash') // DEPRECATED (Use gemini-flash-latest instead)
   ```
-- **Vertex AI**: Does not serve `-latest` aliases. Use a versioned ID such as
-  `vertexai/gemini-3.8-flash`.
+- **Gemini Enterprise Agent Platform (Vertex AI)**: Does not serve `-latest`
+  aliases. Use a versioned ID such as `googleGenAI.model('gemini-3.8-flash')`
+  (or `vertexai/gemini-3.8-flash` on the legacy `vertexAI()` alias).
 
 ### Response Access
 
@@ -142,25 +144,47 @@ packages directly.
   `generate` or provided via plugins.
 - **MCP Tools**: Use the `ServerName:tool_name` format when referencing MCP
   tools.
+- **Idempotent Tool Restarts (`toolRequest.ref`)**: `ToolRunOptions` (second
+  argument to a tool handler) includes `toolRequest?: ToolRequest` when invoked
+  by `generate`. `toolRequest.ref` is the model's tool call ID and stays the
+  same across interrupt restarts, so combine it with a conversation or session
+  ID to deduplicate side effects (it is absent when the provider omits an ID or
+  when the tool is called directly).
 
 ## Handling Failures in Tool Loops
 
-- **Don't throw away finished tool rounds.** By default `generate()` throws on a
-  model/tool/middleware failure or at `maxTurns`. Since `genkit` 1.43.0,
-  `throwOnError: false` returns the failure on the response along with
-  `messages` up to the last completed tool round, so you can retry without
-  re-running tools that already succeeded:
+- **Generation errors return on the response by default (v2.x).** Once the
+  request resolves, a failed `ai.generate()` call resolves with `res.error`,
+  `res.finishReason` (`'failed'`, `'aborted'`, or `'blocked'`), and
+  `res.output === null` instead of throwing (`throwOnError` was removed). For
+  `'failed'` or `'aborted'`, `res.messages` holds the conversation up to the
+  last completed tool round so you can retry without re-running tools that
+  already succeeded:
   ```ts
-  const opts = { model: googleAI.model('gemini-flash-latest'), tools: [getWeather], throwOnError: false };
+  const opts = { model: googleGenAI.model('gemini-flash-latest'), tools: [getWeather] };
   let res = await ai.generate({ ...opts, prompt: 'What should I wear in Tokyo?' });
   if (res.finishReason === 'failed' || res.finishReason === 'aborted') {
     console.warn(res.error?.status, res.error?.message); // e.g. INTERNAL, tool "getWeather" failed
     res = await ai.generate({ ...opts, messages: res.messages }); // safe to resend
   }
   ```
+  To throw on failure instead, call `throwIfError()`:
+  ```ts
+  const { text } = (
+    await ai.generate({ model: googleGenAI.model('gemini-flash-latest'), prompt: 'Hello' })
+  ).throwIfError();
+  ```
   `aborted` means the caller stopped it (abort signal, timeout, `maxTurns`);
   `failed` means something broke. Errors before the request resolves (unknown
-  model/tool, invalid options) still throw.
+  model/tool, invalid options) still throw. (On Genkit 1.x, `generate()` throws
+  by default unless `throwOnError: false` is set.)
+- **Tool errors soft-fail by default (v2.x).** Errors thrown by tools during
+  generation are caught and returned to the model as a tool response
+  (`{ error: message }` with `metadata: { isError: true }`, checked with
+  `isToolError(part)` from `'genkit'`) so the model can recover or adapt, while
+  the tool span still records the error in traces. Pass `failOnToolError: true`
+  to `ai.generate(...)` to discard the round and fail the turn with
+  `finishReason: 'failed'` instead.
 - **Agents: retry a failed turn with `send({})`.** A failed agent turn throws
   `AgentError` (from `genkit/beta/client`), but the chat has already adopted the
   resume point. `await chat.send({})` re-runs the turn from there:
@@ -172,9 +196,40 @@ packages directly.
     else throw err;
   }
   ```
-- **Recoverable domain errors belong in tool output.** Return
-  `{ ok: false, reason: '...' }` from the tool when the model can fix the input;
-  throw only when the system can't continue.
+
+## Plugin Migrations (Google GenAI and OpenAI)
+
+- **`@genkit-ai/google-genai` unified `googleGenAI()` plugin (v2.x)**:
+  - Use `googleGenAI()` for the Gemini Developer API and
+    `googleGenAI({ enterprise: true })` (or `GOOGLE_GENAI_USE_ENTERPRISE=true`)
+    for Gemini Enterprise Agent Platform (Vertex AI). Actions register under
+    `googlegenai/...`; `googleAI()` and `vertexAI()` remain as deprecated
+    aliases.
+  - On Enterprise / Vertex AI, default `location` is now `'global'` (not
+    `'us-central1'`), `GOOGLE_CLOUD_LOCATION` / `GOOGLE_CLOUD_PROJECT` take
+    precedence over `GCLOUD_LOCATION` / `GCLOUD_PROJECT`, and an explicit
+    `googleAuth` option takes precedence over `GCLOUD_SERVICE_ACCOUNT_CREDS`.
+  - Removed outdated config fields: replace `googleSearchRetrieval` and
+    `google_search` with `googleSearch`, remove `disableAttribution` and
+    `contextCache`, and use `thinkingConfig.thinkingLevel` instead of typed
+    `thinkingConfig.thinkingBudget`.
+  - Backend mismatches throw early (`INVALID_ARGUMENT` for wrong-backend
+    options/config fields, `NOT_FOUND` for wrong-backend models/embedders).
+- **`@genkit-ai/openai` renamed from `@genkit-ai/compat-oai` (v2.x)**:
+  - Install `@genkit-ai/openai`. Import `openAI` (also the default export) and
+    `openAICompatible` from `@genkit-ai/openai` — the `/openai` subpath was
+    removed. Other built-in providers live at `@genkit-ai/openai/xai`,
+    `@genkit-ai/openai/deepseek`, and `@genkit-ai/openai/mistral`.
+  - OpenAI Responses API: Responses-only models (such as `gpt-5.4-pro`,
+    `o3-pro`, `gpt-5.3-codex`) automatically route to `/v1/responses` on
+    OpenAI's host. Any OpenAI text model can use it via
+    `openAI({ transport: 'responses' })`, `openAI.responsesModel('...')`, or
+    `config: { transport: 'responses' }` (supports `previousResponseId`,
+    `reasoningEffort`, `reasoningSummary`, and OpenAI built-in tools in
+    `config.tools`, e.g. `[{ type: 'web_search' }]`).
+  - For custom `openAICompatible` endpoints, set `tokenCapField`
+    (`'max_tokens'` or `'max_completion_tokens'`) to forward `maxOutputTokens`.
+    Refusals map to `finishReason: 'blocked'` with `res.error` set.
 
 ## Multimodal and Image Generation
 
@@ -194,5 +249,5 @@ packages directly.
   data, while others (e.g., OpenAI) return MP3.
   - **DO NOT assume MP3 format.**
   - **DO NOT embed raw PCM in HTML audio tags.**
-  - **Action**: Run `genkit docs:search "speech audio"` to find
+  - **Action**: Run `genkit docs search "speech audio"` to find
     provider-specific conversion steps (e.g., PCM to WAV).

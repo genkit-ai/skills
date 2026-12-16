@@ -19,7 +19,7 @@ Deeper topics: [sessions](agents-sessions.md) ·
 - [Chat and streaming](#chat-and-streaming): Lines 171-206
 - [Errors and cancellation](#errors-and-cancellation): Lines 208-247
 - [Without a store](#without-a-store): Lines 249-271
-- [Verify an agent from the CLI (flow:run)](#verify-an-agent-from-the-cli-flowrun): Lines 273-290
+- [Verify an agent from the CLI (agent run)](#verify-an-agent-from-the-cli-agent-run): Lines 273-286
 
 ---
 
@@ -270,21 +270,17 @@ resumed = stateless.chat(
 await resumed.send('What is my name? One word.')
 ```
 
-## Verify an agent from the CLI (`flow:run`)
+## Verify an agent from the CLI (`agent run`)
 
-`genkit flow:run` invokes flows, not agents directly. Wrap a turn in a small
-flow and propagate `res.error` so failures surface cleanly:
+Use `genkit agent run` to exercise a registered agent directly from the CLI
+(supports `--prompt`/`-p`, `--session-id`, `--snapshot-id`, `--state`, `--json`,
+and `--fields`):
 
-```python
-from genkit import GenkitError
-
-
-@ai.flow()
-async def try_weather_agent(message: str) -> str:
-    res = await agent.chat().send(message)
-    if res.error:
-        raise GenkitError(status=res.error.status, message=res.error.message, details=res.error.details)
-    return res.text
-
-# genkit flow:run try_weather_agent '"Weather in Tokyo?"' -- uv run src/main.py
+```bash
+genkit agent run concierge --prompt "Weather in Tokyo?" -- uv run src/main.py
+genkit agent run concierge -p "And Paris?" --session-id sess_123 -- uv run src/main.py
 ```
+
+Use `genkit agent list -- uv run src/main.py` and
+`genkit agent view concierge -- uv run src/main.py` to inspect registered
+agents, and `genkit trace list --session-id <id>` to filter traces by session.

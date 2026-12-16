@@ -9,7 +9,7 @@ executable prompts (`definePrompt`), and agents (`defineAgent`).
 import { retry } from '@genkit-ai/middleware';
 
 const res = await ai.generate({
-  model: googleAI.model('gemini-flash-latest'),
+  model: googleGenAI.model('gemini-flash-latest'),
   prompt: 'Say hello',
   use: [retry({ maxRetries: 2 })],
 });
@@ -42,16 +42,16 @@ but **unregistered middleware is not visible to the Genkit Dev UI**.
 
 ```ts
 import { genkit } from 'genkit';
-import { googleAI } from '@genkit-ai/google-genai';
+import { googleGenAI } from '@genkit-ai/google-genai';
 import { retry, artifacts } from '@genkit-ai/middleware';
 
 export const ai = genkit({
-  plugins: [googleAI(), retry.plugin(), artifacts.plugin()],
+  plugins: [googleGenAI(), retry.plugin(), artifacts.plugin()],
 });
 
 // Then reference the factory in `use: [...]`:
 await ai.generate({
-  model: googleAI.model('gemini-flash-latest'),
+  model: googleGenAI.model('gemini-flash-latest'),
   prompt: 'Say hello',
   use: [retry({ maxRetries: 2 })],
 });
@@ -90,10 +90,10 @@ Falls back to other models when the primary fails.
 
 ```ts
 import { fallback } from '@genkit-ai/middleware';
-import { googleAI } from '@genkit-ai/google-genai';
+import { googleGenAI } from '@genkit-ai/google-genai';
 
 fallback({
-  models: [googleAI.model('gemini-flash-latest')], // tried in order
+  models: [googleGenAI.model('gemini-flash-latest')], // tried in order
   // statuses defaults to UNAVAILABLE, DEADLINE_EXCEEDED, RESOURCE_EXHAUSTED,
   // ABORTED, INTERNAL, NOT_FOUND, UNIMPLEMENTED
   isolateConfig: false, // default false - fallback inherits the request config
@@ -138,7 +138,7 @@ use: [
     maxInputTokens: 80000, // trigger
     deduplicateToolResponses: { matchBy: 'name-and-input' },
     toolResponses: { maxChars: 2000, preserveRecent: 2 },
-    summarize: { model: googleAI.model('gemini-flash-lite-latest'), preserveRecent: 6 },
+    summarize: { model: googleGenAI.model('gemini-flash-lite-latest'), preserveRecent: 6 },
     // also: maxMessages, preserveRecent (4), maxToolResponseChars (400000),
     // skipSummarizationThreshold, preserveOriginalMessages (true)
   }),

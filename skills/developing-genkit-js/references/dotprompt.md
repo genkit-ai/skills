@@ -26,10 +26,10 @@ By default Genkit loads `.prompt` files from `./prompts`. Configure with the
 
 ```ts
 import { genkit } from 'genkit';
-import { googleAI } from '@genkit-ai/google-genai';
+import { googleGenAI } from '@genkit-ai/google-genai';
 
 const ai = genkit({
-  plugins: [googleAI()],
+  plugins: [googleGenAI()],
   promptDir: './prompts', // default
 });
 ```
@@ -39,7 +39,7 @@ const ai = genkit({
 `prompts/recipe.prompt`:
 ```
 ---
-model: googleai/gemini-pro-latest
+model: googlegenai/gemini-pro-latest
 input:
   schema:
     food: string
@@ -141,7 +141,7 @@ You should speak as if you are a {{#if personality}}{{personality}}{{else}}pirat
 `prompts/story.prompt`:
 ```
 ---
-model: googleai/gemini-pro-latest
+model: googlegenai/gemini-pro-latest
 input:
   schema:
     subject: string
@@ -171,7 +171,7 @@ agent-style prompt is fully described in the file:
 
 ```
 ---
-model: googleai/gemini-flash-latest
+model: googlegenai/gemini-flash-latest
 input:
   schema:
     tone: string
@@ -205,7 +205,7 @@ attractions and looking up flight information. Keep your tone {{tone}}.
 import { retry } from '@genkit-ai/middleware';
 
 const ai = genkit({
-  plugins: [googleAI(), retry.plugin()],
+  plugins: [googleGenAI(), retry.plugin()],
   promptDir: './prompts',
 });
 ```

@@ -41,16 +41,16 @@ is **not visible to the Genkit Dev UI**.
 
 ```ts
 import { genkit } from 'genkit';
-import { googleAI } from '@genkit-ai/google-genai';
+import { googleGenAI } from '@genkit-ai/google-genai';
 import { timing } from './timing.js';
 
 export const ai = genkit({
-  plugins: [googleAI(), timing.plugin()],
+  plugins: [googleGenAI(), timing.plugin()],
 });
 
 // Then use the factory in `use: [...]`:
 await ai.generate({
-  model: googleAI.model('gemini-flash-latest'),
+  model: googleGenAI.model('gemini-flash-latest'),
   prompt: 'Hi',
   use: [timing({ label: 'gen' })],
 });

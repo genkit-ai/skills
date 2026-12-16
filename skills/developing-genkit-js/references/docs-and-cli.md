@@ -7,9 +7,9 @@ authoritative command details, always run `genkit --help` or
 - [Prerequisites:](#prerequisites): Lines 16-21
 - [Documentation](#documentation): Lines 23-30
 - [Development Workflow (recommended)](#development-workflow-recommended): Lines 32-68
-- [Flow Execution (secondary)](#flow-execution-secondary): Lines 70-93
-- [Evaluation](#evaluation): Lines 95-115
-- [Tracing](#tracing): Lines 117-132
+- [Flows, Agents, Models, and Actions](#flows-agents-models-and-actions): Lines 70-115
+- [Tracing and Logs](#tracing-and-logs): Lines 117-138
+- [CLI Command Migration (1.x to 2.0)](#cli-command-migration-1x-to-20): Lines 140-150
 
 ---
 
@@ -22,12 +22,12 @@ them with `npx -y genkit-cli@^1.29.0`.
 
 ## Documentation
 
--   **Search docs**: `genkit docs:search <query>`
-    -   Example: `genkit docs:search "streaming"`
-    -   Example: `genkit docs:search "rag retrieval"`
--   **Read doc**: `genkit docs:read <path>`
-    -   Example: `genkit docs:read js/overview.md`
--   **List docs**: `genkit docs:list`
+-   **Search docs**: `genkit docs search <query> [language]`
+    -   Example: `genkit docs search "streaming"`
+    -   Example: `genkit docs search "rag retrieval"`
+-   **Read doc**: `genkit docs view <path>`
+    -   Example: `genkit docs view js/overview.md`
+-   **List docs**: `genkit docs list [language]`
 
 ## Development Workflow (recommended)
 
@@ -59,75 +59,93 @@ triggered from the dev UI, your own web server/web UI, or a plain script:
 for the common cases: a server your web/mobile app calls, or an interactive CLI
 you exit yourself. `--noui` only drops the Dev UI; it is **not** a one-shot
 command and will not exit on its own. Do **not** use `genkit start` as a
-blocking step in automated/non-interactive contexts; use `flow:run` (below) for
-that.
+blocking step in automated/non-interactive contexts; use `flow run` or
+`agent run` (below) for that.
 
 For non-interactive/agent/CI use, add the global `--non-interactive` flag before
 `--` so the CLI uses defaults and never blocks on a prompt (e.g. the first-run
 analytics notice), e.g.
-`genkit flow:run myFlow '<input>' --non-interactive -- npx tsx src/index.ts`.
+`genkit flow run myFlow '<input>' --non-interactive -- npx tsx src/index.ts`.
 
-## Flow Execution (secondary)
+## Flows, Agents, Models, and Actions
 
--   **Run a flow**: `genkit flow:run <flowName> '<inputJSON>' -- <run cmd>`
-    -   Invokes a specific flow by name from the CLI. Append your run command
-        after `--` to spin up the runtime for this run (the command runs as-is
-        to register your flows): it runs once, prints a `Trace ID`, then exits,
-        so it's the right choice for a quick, non-interactive check that must
-        self-terminate (unlike `genkit start`). Note: `flow:run` runs **flows**
-        (`ai.defineFlow`), not agents; you can't `flow:run` an agent
-        (`ai.defineAgent`) directly. To verify an agent, wrap one turn in a
-        throwaway flow and run that. Traces for the run can be inspected with
-        the tracing commands below.
-    -   **Always pass input JSON explicitly.** `flow:run` sends `undefined` when
-        the input is omitted and does **not** fall back to a schema
-        `.default()`, so a flow with a defaulted input will fail validation
-        unless you pass the value.
+All runtime-backed commands accept an optional trailing `-- <run cmd>` to spin
+up an ephemeral runtime for that invocation (otherwise they connect to an
+already-running `genkit start` runtime). Data commands support `--json` (full
+JSON on stdout) and `--fields <a,b>` to project specific fields (run
+`genkit <cmd> --help` to see available `JSON FIELDS`). On `run` commands,
+`--stream` cannot be combined with `--json`.
+
+-   **Flows**:
+    -   `genkit flow list [-- <run cmd>]` — list registered flows.
+    -   `genkit flow view <name> [-- <run cmd>]` — inspect flow metadata and
+        schemas.
+    -   `genkit flow run <flowName> [data] [-- <run cmd>]` — run a flow once,
+        print `Result:` and `Trace ID:`, then exit. Always pass input JSON
+        explicitly: `flow run` sends `undefined` when omitted and does **not**
+        fall back to a schema `.default()`.
     -   **Simple Input**:
         ```bash
-        genkit flow:run tellJoke '"chicken"' -- npx tsx src/index.ts
+        genkit flow run tellJoke '"chicken"' -- npx tsx src/index.ts
         ```
     -   **Object Input**:
         ```bash
-        genkit flow:run generateStory '{"subject": "robot", "genre": "sci-fi"}' -- npx tsx src/index.ts
+        genkit flow run generateStory '{"subject": "robot", "genre": "sci-fi"}' -- npx tsx src/index.ts
         ```
-
-## Evaluation
-
--   **Evaluate a flow**: `genkit eval:flow <flowName> [data] -- <run cmd>`
-    -   Runs a flow and evaluates the output against configured evaluators. As
-        with `flow:run`, append your run command after `--` to spin up the
-        runtime for the run.
-    -   **Example (Single Input)**:
+-   **Agents**:
+    -   `genkit agent list [-- <run cmd>]` — list registered agents.
+    -   `genkit agent view <name> [-- <run cmd>]` — inspect agent metadata and
+        schemas.
+    -   `genkit agent run <name> [data] [-- <run cmd>]` — run an agent with
+        `-p`/`--prompt <text>` (or a raw JSON `AgentInput` payload), plus
+        `--session-id <id>`, `--snapshot-id <id>`, or `--state <JSON>`:
         ```bash
-        genkit eval:flow answerQuestion '[{"testCaseId": "1", "input": {"question": "What is Genkit?"}}]' -- npx tsx src/index.ts
+        genkit agent run supportAgent --prompt "What is my order status?" -- npx tsx src/index.ts
+        genkit agent run supportAgent -p "Follow up" --session-id sess_123 -- npx tsx src/index.ts
         ```
-    -   **Example (Batch Input)**:
-        ```bash
-        genkit eval:flow answerQuestion --input inputs.json -- npx tsx src/index.ts
-        ```
+-   **Models**:
+    -   `genkit model list [-- <run cmd>]` — list registered models.
+    -   `genkit model view <name> [-- <run cmd>]` — inspect model capabilities
+        and config schema.
+-   **Any Action**:
+    -   `genkit action list [-- <run cmd>]` — list registered actions.
+    -   `genkit action view <key> [-- <run cmd>]` — inspect an action by key
+        (e.g. `/flow/myFlow`).
+    -   `genkit action run <key> [data] [-- <run cmd>]` — run any action by key
+        (e.g. `/tool/myTool`).
 
--   **Run Evaluation**: `genkit eval:run <dataset>`
-    -   Evaluates a dataset against configured evaluators.
-    -   **Example**:
-        ```bash
-        genkit eval:run dataset.json --output results.json
-        ```
+## Tracing and Logs
 
-## Tracing
-
--   **Get a trace**: `genkit trace:get <traceId>`
-    -   Retrieves detailed information for a specific trace by its ID. This is
-        particularly useful for debugging failed model calls, inspecting tool
-        execution, or analyzing the exact inputs and outputs of a specific step
-        in your flow.
-    -   **Machine-readable output**: add `--format json` (e.g.
-        `genkit trace:get <traceId> --format json`) to get clean JSON you can
-        pipe into `jq` or other parsers.
--   **List traces**: `genkit trace:list [options]`
-    -   Lists recent traces. Use this to find trace IDs from recent executions.
+-   **View a trace**: `genkit trace view <traceId>`
+    -   Retrieves detailed information for a specific trace by its ID (including
+        `sessionId` when present). Useful for debugging failed model calls,
+        inspecting tool execution, or analyzing inputs and outputs.
+    -   **Machine-readable output**: add `--json` (and optionally
+        `--fields <a,b>`, e.g.
+        `genkit trace view <traceId> --json --fields
+        traceId,sessionId,displayName`)
+        to get clean JSON you can pipe into `jq` or other parsers.
+-   **List traces**: `genkit trace list [options]`
+    -   Lists recent traces (includes `sessionId` when present). Supports
+        `--limit`, `--status`, `--type`, `--name`, `--session-id <sessionId>`,
+        `--json`, and `--fields`.
+-   **List runtime logs**: `genkit log list [options]`
+    -   Inspect runtime logs in reverse chronological order (supports `--json`
+        and `--fields`).
 -   **Piping to parsers**: the **default** trace output is human-oriented (extra
     banner/log lines, possible truncation on large traces), so don't pipe that
-    form directly into `jq`. Use `--format json` for clean JSON, or the Dev UI
-    trace viewer (`genkit start`) for complex traces.
+    form directly into `jq`. Use `--json` (and `--fields`) for clean JSON, or
+    the Dev UI trace viewer (`genkit start`) for complex traces.
+
+## CLI Command Migration (1.x to 2.0)
+
+Genkit CLI 2.0 replaces 1.x colon-delimited commands with space-separated
+noun-verb commands and `--json` / `--fields`:
+
+-   `genkit flow:run` -> `genkit flow run` (`flow:batch-run` removed)
+-   `genkit trace:list` -> `genkit trace list`
+-   `genkit trace:get --format json` -> `genkit trace view --json`
+-   `genkit log:list` -> `genkit log list`
+-   `genkit docs:list` / `docs:search` / `docs:read` -> `genkit docs list` / `docs search` / `docs view`
+-   `genkit start:flutter` -> `genkit start --flutter`
 

@@ -39,9 +39,9 @@ Read the file for the level you need:
 - [Agents and middleware go hand in hand](#agents-and-middleware-go-hand-in-hand): Lines 179-204
 - [Run an agent (single turn)](#run-an-agent-single-turn): Lines 206-234
 - [Chat with an agent (multi-turn)](#chat-with-an-agent-multi-turn): Lines 236-279
-- [Verify an agent from the CLI (flow:run)](#verify-an-agent-from-the-cli-flowrun): Lines 281-296
-- [Serve an agent over HTTP](#serve-an-agent-over-http): Lines 298-339
-- [Client-managed vs server-managed state](#client-managed-vs-server-managed-state): Lines 341-381
+- [Verify an agent from the CLI (agent run)](#verify-an-agent-from-the-cli-agent-run): Lines 281-295
+- [Serve an agent over HTTP](#serve-an-agent-over-http): Lines 297-338
+- [Client-managed vs server-managed state](#client-managed-vs-server-managed-state): Lines 340-380
 
 ---
 
@@ -278,22 +278,21 @@ Connection helpers: `SendText`, `SendMessage`, `Send` (raw `*aix.AgentInput`),
 [background](agents-background.md)), `Receive` (chunk iterator), `Custom`
 (live custom state, see [state](agents-state.md)), `Output`, and `Close`.
 
-## Verify an agent from the CLI (`flow:run`)
+## Verify an agent from the CLI (`agent run`)
 
-`genkit flow:run` runs **flows**, not agents, so you can't `flow:run` an agent
-directly. To exercise an agent from the CLI (a quick, self-terminating check),
-wrap one turn in a throwaway flow and run that:
+Use `genkit agent run` to exercise a registered agent directly from the CLI
+(supports `--prompt`/`-p`, `--session-id`, `--snapshot-id`, `--state`, `--json`,
+and `--fields`):
 
-```go
-genkit.DefineFlow(g, "tryWeatherAgent", func(ctx context.Context, message string) (string, error) {
-	out, err := weatherAgent.RunText(ctx, message)
-	if err != nil {
-		return "", err
-	}
-	return out.Message.Text(), nil
-})
-// genkit flow:run tryWeatherAgent '"Weather in Tokyo?"' -- go run .
+```bash
+genkit agent run weatherAgent --prompt "Weather in Tokyo?" -- go run .
+genkit agent run weatherAgent -p "And Paris?" --session-id sess_123 -- go run .
 ```
+
+Use `genkit agent list -- go run .` and
+`genkit agent view weatherAgent -- go run .`
+to inspect registered agents, and `genkit trace list --session-id <id>` to
+filter traces by session.
 
 ## Serve an agent over HTTP
 

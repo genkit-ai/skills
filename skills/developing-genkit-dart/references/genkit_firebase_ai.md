@@ -327,13 +327,13 @@ session.stream.listen((chunk) {/* audio media parts as data: URLs */});
 
 ## Dev UI and traces
 
-`genkit start:flutter` launches the Flutter app with the Dev UI
+`genkit start --flutter` launches the Flutter app with the Dev UI
 (http://localhost:4000, `-o` opens it) and passes the needed `--dart-define`
 flags, so traces and registered models/flows/tools show up:
 
 ```bash
-genkit start:flutter
-genkit start:flutter -- -d chrome   # flutter run flags after --
+genkit start --flutter
+genkit start --flutter -- -d chrome   # flutter run flags after --
 ```
 
 If Flutter is launched separately (IDE debugger), write the env to a file

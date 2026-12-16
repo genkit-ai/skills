@@ -59,11 +59,11 @@ Progressive disclosure — read the file for the level you need:
 - [Define an agent](#define-an-agent): Lines 94-164
 - [Agents and middleware go hand in hand](#agents-and-middleware-go-hand-in-hand): Lines 166-208
 - [Chat with an agent (server-side)](#chat-with-an-agent-server-side): Lines 210-252
-- [Verify an agent from the CLI (flow:run)](#verify-an-agent-from-the-cli-flowrun): Lines 254-268
-- [Serve an agent over HTTP](#serve-an-agent-over-http): Lines 270-291
-- [Consume an agent from a client (remoteAgent)](#consume-an-agent-from-a-client-remoteagent): Lines 293-328
-- [Using from Flutter](#using-from-flutter): Lines 330-405
-- [Client-managed state (no server store)](#client-managed-state-no-server-store): Lines 407-446
+- [Verify an agent from the CLI (agent run)](#verify-an-agent-from-the-cli-agent-run): Lines 254-267
+- [Serve an agent over HTTP](#serve-an-agent-over-http): Lines 269-290
+- [Consume an agent from a client (remoteAgent)](#consume-an-agent-from-a-client-remoteagent): Lines 292-327
+- [Using from Flutter](#using-from-flutter): Lines 329-404
+- [Client-managed state (no server store)](#client-managed-state-no-server-store): Lines 406-445
 
 ---
 
@@ -251,21 +251,20 @@ final res = await chat.send(
 > `UnsupportedError`** — remote agents derive context server-side from the HTTP
 > request (headers/auth), so don't pass it from the client.
 
-## Verify an agent from the CLI (`flow:run`)
+## Verify an agent from the CLI (`agent run`)
 
-`genkit flow:run` only runs **flows**, not agents, so you can't `flow:run` an
-agent directly. To exercise an agent from the CLI (e.g. a quick,
-self-terminating
-check), wrap one turn in a throwaway flow and run that:
+Use `genkit agent run` to exercise a registered agent directly from the CLI
+(supports `--prompt`/`-p`, `--session-id`, `--snapshot-id`, `--state`, `--json`,
+and `--fields`):
 
-```dart
-final tryWeatherAgent = ai.defineFlow(
-  name: 'tryWeatherAgent',
-  fn: (String message, _) async =>
-      (await weatherAgent.chat().send(text: message)).text,
-);
-// genkit flow:run tryWeatherAgent '"Weather in Tokyo?"' -- dart run main.dart
+```bash
+genkit agent run weatherAgent --prompt "Weather in Tokyo?" -- dart run main.dart
+genkit agent run weatherAgent -p "And Paris?" --session-id sess_123 -- dart run main.dart
 ```
+
+Use `genkit agent list -- dart run main.dart` and
+`genkit agent view weatherAgent -- dart run main.dart` to inspect registered
+agents, and `genkit trace list --session-id <id>` to filter traces by session.
 
 ## Serve an agent over HTTP
 

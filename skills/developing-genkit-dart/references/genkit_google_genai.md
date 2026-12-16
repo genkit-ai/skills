@@ -3,12 +3,13 @@
 The Google AI plugin provides an interface against the official Google AI Gemini
 API.
 
-- [Usage](#usage): Lines 15-35
-- [Model refs and Gemma](#model-refs-and-gemma): Lines 37-49
-- [Embeddings](#embeddings): Lines 51-62
-- [Config types are provider-prefixed](#config-types-are-provider-prefixed): Lines 64-86
-- [Image Generation](#image-generation): Lines 88-115
-- [Text-to-Speech (TTS)](#text-to-speech-tts): Lines 117-151
+- [Usage](#usage): Lines 16-36
+- [Model refs and Gemma](#model-refs-and-gemma): Lines 38-50
+- [Embeddings](#embeddings): Lines 52-63
+- [Config types are provider-prefixed](#config-types-are-provider-prefixed): Lines 65-87
+- [Plugin and Request Options](#plugin-and-request-options): Lines 89-120
+- [Image Generation](#image-generation): Lines 122-149
+- [Text-to-Speech (TTS)](#text-to-speech-tts): Lines 151-185
 
 ---
 
@@ -84,6 +85,39 @@ Also: `GeminiFunctionCallingConfig`, `GeminiFileSearch`, `GeminiSpeechConfig`,
 `GeminiVoiceConfig`, `GeminiPrebuiltVoiceConfig`,
 `GeminiMultiSpeakerVoiceConfig`, `GeminiSpeakerVoiceConfig`. The same types are
 re-exported by `genkit_vertexai`.
+
+## Plugin and Request Options
+
+```dart
+final ai = Genkit(
+  plugins: [
+    googleAI(
+      apiVersion: 'v1',
+      baseUrl: 'https://my-proxy.example.com',
+      customHeaders: {'X-My-Header': 'value'},
+    ),
+  ],
+);
+
+final response = await ai.generate(
+  model: googleAI.gemini('gemini-3.8-flash'),
+  // A request's own apiVersion / baseUrl wins over the plugin's.
+  config: GeminiOptions(apiVersion: 'v1beta'),
+  prompt: 'Tell me a joke.',
+);
+```
+
+- **`apiVersion`**: overrides the API version in request paths (`'v1beta'` by
+  default). Configurable on `googleAI(...)` or per request on `GeminiOptions`,
+  `GeminiTtsOptions`, `GeminiImageOptions`, `GeminiVideoOptions`,
+  `GeminiTranscribeOptions`, `LyriaOptions`, and `AntigravityOptions` (request
+  value wins). `'v1'` does not serve `-latest` aliases or `v1beta`-only
+  features.
+- **`baseUrl`**: replaces `https://generativelanguage.googleapis.com` (e.g. for
+  a compatible REST proxy); configurable on `googleAI(...)` or per request.
+- **`customHeaders`**: extra headers added to every request on `googleAI(...)`.
+  Naming plugin-managed headers (`x-goog-api-key`, `x-goog-api-client`,
+  `Api-Revision`, case-insensitive) throws an `ArgumentError`.
 
 ## Image Generation
 

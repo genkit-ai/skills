@@ -154,46 +154,52 @@ genkit start -o -- go run .       # also opens the browser
 for the common cases: a server your web/mobile app calls, or an interactive CLI
 you exit yourself. `--noui` only drops the Dev UI; it is **not** a one-shot
 command and will not exit on its own. Do **not** use `genkit start` as a
-blocking step in automated/non-interactive contexts; use `flow:run` (below) for
-that.
+blocking step in automated/non-interactive contexts; use `flow run` or
+`agent run` (below) for that.
 
 **Non-interactive use (agents/CI):** add the global `--non-interactive` flag
 before `--` so the CLI uses defaults and never blocks on a prompt (e.g. the
 first-run analytics notice): `genkit start --non-interactive -- go run .` (works
-with `flow:run` too).
+with `flow run` and `agent run` too).
 
-**Run a flow (`flow:run`):** invoke a specific flow by name from the CLI. Append
+**Run a flow (`flow run`):** invoke a specific flow by name from the CLI. Append
 your run command after `--` to spin up the runtime just for this run (the
 command runs as-is to register your flows):
 ```bash
-genkit flow:run myFlow '{"data": "input"}' -- go run .
-genkit flow:run myFlow '{"data": "input"}' --stream -- go run .   # with streaming
-genkit flow:run myFlow '{"data": "input"}' --wait -- go run .     # wait for completion
+genkit flow run myFlow '{"data": "input"}' -- go run .
+genkit flow run myFlow '{"data": "input"}' --stream -- go run .   # with streaming
 ```
 This is **self-terminating**: it runs the flow once, prints a `Trace ID`, then
 exits, so it's the right choice for a quick, non-interactive check (unlike
 `genkit start`). Traces for this run can be inspected using the trace commands
 below.
 
+**Run an agent (`agent run`):** invoke a registered agent directly from the CLI
+(supports `--prompt`/`-p`, `--session-id`, `--snapshot-id`, and `--state`):
+```bash
+genkit agent run weatherAgent --prompt "Weather in Tokyo?" -- go run .
+```
+
 **Debugging with traces:** the fastest way to see prompts, model inputs/outputs,
 tool calls, latencies, and errors. Inspect from the terminal after any run under
 `genkit start`:
 ```bash
-genkit trace:list                        # find recent trace IDs
-genkit trace:get <traceId>               # full trace details (inputs, outputs, tool calls, errors)
-genkit trace:get <traceId> --format json # machine-readable JSON, safe to pipe into jq or other parsers
+genkit trace list                                    # find recent trace IDs (supports --session-id)
+genkit trace view <traceId>                          # full trace details (inputs, outputs, tool calls, errors)
+genkit trace view <traceId> --json                   # machine-readable JSON, safe to pipe into jq or other parsers
+genkit trace list --json --fields traceId,sessionId  # project specific JSON fields
 ```
 
-For machine-readable output, pass `--format json` to get clean JSON you can pipe
-into `jq` or other parsers. The **default** output is human-oriented (banner/log
-lines, possible truncation on large traces), so don't pipe that form directly;
-use `--format json`, grep, or the Dev UI trace viewer.
+For machine-readable output, pass `--json` (and optionally `--fields <a,b>`) to
+get clean JSON you can pipe into `jq` or other parsers. The **default** output
+is human-oriented (banner/log lines, possible truncation on large traces), so
+don't pipe that form directly; use `--json`, grep, or the Dev UI trace viewer.
 
 **Documentation:**
 ```bash
-genkit docs:search "streaming" go
-genkit docs:list go
-genkit docs:read go/flows.md
+genkit docs search "streaming" go
+genkit docs list go
+genkit docs view go/flows.md
 ```
 
 See [references/getting-started.md](references/getting-started.md) for full CLI

@@ -302,7 +302,7 @@ print(joke);
 
 > **Top-level `final` flows are lazy.** A flow declared as a top-level `final`
 > registers only when the symbol is first evaluated, so an empty `main()`
-> registers nothing and `genkit flow:run` fails with `Process exited before
+> registers nothing and `genkit flow run` fails with `Process exited before
 > runtime was ready`. Reference the flow from `main()` (or import a module that
 > does) so its `defineFlow` call runs.
 

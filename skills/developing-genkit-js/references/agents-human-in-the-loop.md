@@ -22,7 +22,7 @@ Flow: `chat.send(...)` → response has `res.interrupts` → collect human input
 - [Define an interrupt](#define-an-interrupt): Lines 29-73
 - [Detect and resume (server-side)](#detect-and-resume-server-side): Lines 75-126
 - [Client-side (browser) interrupts](#client-side-browser-interrupts): Lines 128-168
-- [Notes and gotchas](#notes-and-gotchas): Lines 170-188
+- [Notes and gotchas](#notes-and-gotchas): Lines 170-194
 
 ---
 
@@ -184,5 +184,11 @@ if (pending) {
   `genkit` 1.43.0 so are `failed` and `aborted` ones (they hold the conversation
   up to the last completed tool round; `chat.send({})` retries). `pending` and
   `aborting` snapshots are rejected until they settle.
+- **Idempotent restarts (`toolRequest.ref`).** A restart can be retried (e.g., a
+  double click or retried HTTP request). `ToolRunOptions` passes
+  `toolRequest?: ToolRequest`, whose `ref` is the model's tool call ID and stays
+  stable across restarts of the same call. Combine `toolRequest.ref` with a
+  session or conversation ID to deduplicate side effects (it is absent if the
+  provider omits an ID or when the tool is called directly).
 - **Re-pausing.** After resuming, the new response may interrupt again; loop
   until `res.interrupts` is empty.
