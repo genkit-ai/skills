@@ -8,15 +8,15 @@ generation, structured output, tool calling, and agentic workflows.
 - [Generate Text](#generate-text): Lines 58-68
 - [Stream Responses](#stream-responses): Lines 70-80
 - [Embed Text](#embed-text): Lines 82-96
-- [Define Tools](#define-tools): Lines 98-144
-- [Structured Output](#structured-output): Lines 146-168
-- [Errors and finish reasons](#errors-and-finish-reasons): Lines 170-227
-- [Cancellation](#cancellation): Lines 229-257
-- [Telemetry (instrumentation)](#telemetry-instrumentation): Lines 259-280
-- [Define Flows](#define-flows): Lines 282-331
-- [Calling remote Flows from a dart client](#calling-remote-flows-from-a-dart-client): Lines 333-375
-- [Calling remote Flows from a Javascript client](#calling-remote-flows-from-a-javascript-client): Lines 377-431
-- [Data Models](#data-models): Lines 433-573
+- [Define Tools](#define-tools): Lines 98-150
+- [Structured Output](#structured-output): Lines 152-174
+- [Errors and finish reasons](#errors-and-finish-reasons): Lines 176-233
+- [Cancellation](#cancellation): Lines 235-295
+- [Telemetry (instrumentation)](#telemetry-instrumentation): Lines 297-318
+- [Define Flows](#define-flows): Lines 320-369
+- [Calling remote Flows from a dart client](#calling-remote-flows-from-a-dart-client): Lines 371-413
+- [Calling remote Flows from a Javascript client](#calling-remote-flows-from-a-javascript-client): Lines 415-469
+- [Data Models](#data-models): Lines 471-611
 
 ---
 
@@ -96,8 +96,14 @@ print(embeddings.first.embedding);
 ```
 
 ## Define Tools
-Models can use define actions and access external data via custom defined tools.
-Requires the `schemantic` library for schema definitions.
+Use a tool when the answer depends on external or live data, such as a
+database, catalog, price, or another service. Let the model request what it
+needs instead of pasting an entire dataset into the prompt, which wastes tokens,
+hits context limits, goes stale, and hides tool traces. Reserve prompts for
+small, fixed rules.
+
+Tools use `schemantic` for schemas; add a `description:` to every input field
+so the model knows what to pass.
 
 ```dart
 import 'package:schemantic/schemantic.dart';
@@ -253,6 +259,38 @@ final res = await stream.onResult;
 if (res.finishReason == FinishReason.aborted) {
   // res.messages holds the last-good history, so you can resume later.
   print('\nCancelled: ${res.finishMessage}');
+}
+```
+
+### Deadlines (Timeouts)
+
+Model calls can hang or run for minutes. Behind an HTTP endpoint, the platform
+or client may time out while work keeps running. Bound every `ai.generate` call
+with a `CancellationController` and a `Timer` shorter than your request
+timeout, covering all retries:
+
+```dart
+final controller = CancellationController();
+final deadline = Timer(
+  const Duration(seconds: 30),
+  () => controller.cancel('deadline exceeded'),
+);
+try {
+  final res = await ai.generate(
+    model: googleAI.gemini('gemini-flash-latest'),
+    prompt: prompt,
+    use: [retry()],
+    cancel: controller.token,
+  );
+  if (res.finishReason == FinishReason.aborted) {
+    throw GenkitException(
+      'The model did not answer in time.',
+      status: StatusCode.deadlineExceeded,
+    );
+  }
+  return res.output;
+} finally {
+  deadline.cancel();
 }
 ```
 

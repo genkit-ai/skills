@@ -7,13 +7,14 @@ HTTP serving lives in core `package:genkit/io.dart` (`GenkitRouter`, plain
 > There is no `startFlowServer` and no `FlowWithContextProvider`. Do not add
 > `shelf_cors_headers`; CORS is `CorsOptions`.
 
-- [Standalone server (no shelf)](#standalone-server-no-shelf): Lines 20-55
-- [Existing shelf app](#existing-shelf-app): Lines 57-88
-- [Own dart:io server](#own-dartio-server): Lines 90-104
-- [Auth: contextProvider](#auth-contextprovider): Lines 106-121
-- [Agents](#agents): Lines 123-127
-- [CORS](#cors): Lines 129-134
-- [Older clients](#older-clients): Lines 136-144
+- [Standalone server (no shelf)](#standalone-server-no-shelf): Lines 21-56
+- [Existing shelf app](#existing-shelf-app): Lines 58-89
+- [Own dart:io server](#own-dartio-server): Lines 91-105
+- [Auth: contextProvider](#auth-contextprovider): Lines 107-122
+- [Errors, Validation, and Testable Layout](#errors-validation-and-testable-layout): Lines 124-139
+- [Agents](#agents): Lines 141-145
+- [CORS](#cors): Lines 147-152
+- [Older clients](#older-clients): Lines 154-162
 
 ---
 
@@ -119,6 +120,23 @@ Future<Map<String, dynamic>> bearerAuth(RequestData request) async {
   return {'userId': user.id};
 }
 ```
+
+## Errors, Validation, and Testable Layout
+
+- **Validate input early:** Check required fields, empty strings, and bounds
+  before calling the model. Throw
+  `GenkitException('...', status: StatusCode.invalidArgument)` (HTTP 400) to
+  fail fast without spending tokens.
+- **Map model failures and timeouts:** `ai.generate` does not throw when a call
+  aborts or fails. Check `res.finishReason` and map `aborted` to
+  `StatusCode.deadlineExceeded` (HTTP 504) and `failed` or missing output to
+  `StatusCode.internal` or `StatusCode.unavailable` (HTTP 500/503). Never
+  expose raw model errors or stack traces to callers.
+- **Keep `bin/server.dart` thin:** Put schemas, tools, flows, and routes in
+  `lib/`, passing `Genkit` and dependencies as parameters. Limit
+  `bin/server.dart` to reading config (`PORT`, API keys), creating `Genkit`,
+  registering actions, and calling `serve()`. This lets unit tests invoke flows
+  directly with fakes and avoids lazy top-level registration bugs.
 
 ## Agents
 

@@ -259,9 +259,20 @@ to understand for using Genkit Dart.
   [Agents](references/agents.md)) rather than hand-rolling a `generate` + tools
   loop inside a flow. Reach for a plain flow only for single-shot, stateless
   generation.
-- Always check that code cleanly compiles using `dart analyze` before generating
-  the final response.
-- Always use the Genkit CLI for local development and debugging.
-- Verify with traces, not a blind run. Running the app directly (`dart run`)
-  does not capture dev traces. See the [Genkit CLI](#genkit-cli-recommended)
-  section for how to run your app and capture traces.
+- **Use tools for external data:** Give the model a tool (`ai.defineTool`) for
+  live or external data instead of pasting datasets into the prompt. Reserve
+  prompts for small, fixed rules.
+- **Bound model calls with a deadline:** Behind an HTTP endpoint, pass a
+  `CancellationController` and `Timer` shorter than the request timeout
+  (covering retries), and map `FinishReason.aborted` to
+  `StatusCode.deadlineExceeded`. See [references/genkit.md](references/genkit.md).
+- **Describe every schema field:** Add `@Field`, `@StringField`, or
+  `@IntegerField` descriptions on tool inputs and structured outputs, since the
+  model relies on them. See [references/schemantic.md](references/schemantic.md).
+- **Keep entry points thin:** Put schemas, tools, and flows in `lib/` behind a
+  factory accepting `Genkit` and dependencies. Limit `bin/server.dart` to
+  config, setup, and `serve()` so unit tests can run flows with fakes.
+- Run `dart analyze` and `dart test` before finishing.
+- Use the Genkit CLI for local traces when available. If `genkit --version`
+  fails and cannot be installed (offline or CI), verify with `dart analyze`,
+  `dart test`, and a direct run, and note that traces were not checked.

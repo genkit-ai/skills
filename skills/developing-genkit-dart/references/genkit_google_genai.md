@@ -3,16 +3,20 @@
 The Google AI plugin provides an interface against the official Google AI Gemini
 API.
 
-- [Usage](#usage): Lines 15-35
-- [Model refs and Gemma](#model-refs-and-gemma): Lines 37-49
-- [Embeddings](#embeddings): Lines 51-62
-- [Config types are provider-prefixed](#config-types-are-provider-prefixed): Lines 64-86
-- [Image Generation](#image-generation): Lines 88-115
-- [Text-to-Speech (TTS)](#text-to-speech-tts): Lines 117-151
+- [Usage](#usage): Lines 15-39
+- [Model refs and Gemma](#model-refs-and-gemma): Lines 41-53
+- [Embeddings](#embeddings): Lines 55-66
+- [Config types are provider-prefixed](#config-types-are-provider-prefixed): Lines 68-90
+- [Image Generation](#image-generation): Lines 92-119
+- [Text-to-Speech (TTS)](#text-to-speech-tts): Lines 121-155
 
 ---
 
 ## Usage
+
+Set your Gemini API key via `GEMINI_API_KEY` or `GOOGLE_API_KEY`; never
+hardcode it in source. Check for the key on server startup and fail fast if it
+is missing, or inject it with Cloud Run Secret Manager.
 
 ```dart
 import 'package:genkit/genkit.dart';

@@ -9,9 +9,9 @@ standard for the `genkit-dart` framework but works independently as well.
 - [Basic Usage](#basic-usage): Lines 51-107
 - [Primitive Schemas](#primitive-schemas): Lines 109-122
 - [Union Types (AnyOf)](#union-types-anyof): Lines 124-142
-- [Field Annotations](#field-annotations): Lines 144-165
-- [Recursive Schemas](#recursive-schemas): Lines 167-180
-- [Non-nullable getters throw on partial data](#non-nullable-getters-throw-on-partial-data): Lines 182-190
+- [Field Annotations](#field-annotations): Lines 144-172
+- [Recursive Schemas](#recursive-schemas): Lines 174-187
+- [Non-nullable getters throw on partial data](#non-nullable-getters-throw-on-partial-data): Lines 189-197
 
 ---
 
@@ -143,22 +143,29 @@ final poly2 = Poly(id: PolyId.string('abc'));
 
 ## Field Annotations
 
-You can use specialized annotations for more validation boundaries:
+The schema is part of the prompt: the model sees only field names and
+descriptions when calling tools or filling structured output. Name fields for
+the model, not database columns, and describe what each field means, its
+format, and what to use when unknown.
+
+Use `@Field`, `@StringField`, `@IntegerField`, and `@DoubleField` for
+descriptions and validation bounds:
 
 ```dart
 @Schema()
 abstract class $User {
   @IntegerField(
     name: 'years_old', // Change JSON key
-    description: 'Age of the user',
+    description: 'Age of the user in whole years; null if not stated',
     minimum: 0,
     defaultValue: 18,
   )
   int? get age;
 
   @StringField(
+    description: 'Access role granted to the user',
     minLength: 2,
-    enumValues: ['user', 'admin'], 
+    enumValues: ['user', 'admin'],
   )
   String get role;
 }
