@@ -67,7 +67,7 @@ Load the appropriate reference based on what you need:
 | Middleware | [references/middleware.md](references/middleware.md) | `ai.Middleware`, `ai.WithUse`, `Hooks` (Generate/Model/Tool), built-ins (`Retry`, `Fallback`, `ToolApproval`, `Filesystem`, `Skills`, `SoftToolErrors`, `ContextCompression`, `Budget`) |
 | Observability | [references/observability.md](references/observability.md) | OpenTelemetry export (`otelgenai`), `tracing.SetInstrumentation`, `aix.Observer`, reflection API outside dev |
 | Flows & HTTP | [references/flows-and-http.md](references/flows-and-http.md) | `DefineFlow`, `DefineStreamingFlow`, `genkit.Handler`, HTTP serving |
-| Model Providers | [references/providers.md](references/providers.md) | Google AI, Vertex AI, Anthropic, OpenAI-compatible, Ollama setup |
+| Model Providers | [references/providers.md](references/providers.md) | Google AI, Vertex AI, Anthropic, OpenAI, Mistral, Z.ai, OpenAI-compatible, Ollama, System One decision models |
 
 ## Agents (Experimental)
 
@@ -91,7 +91,8 @@ For details see:
     and client- vs server-managed state (start here).
 -   [Sessions & persistence](references/agents-sessions.md): session stores
     (`localstore.NewInMemorySessionStore`/`NewFileSessionStore`, PostgreSQL),
-    snapshots, and the `sessionstoretest` conformance suite.
+    snapshots, session deletion (`DeleteSession`), and the `sessionstoretest`
+    conformance suite.
 -   [Human-in-the-loop / interrupts](references/agents-human-in-the-loop.md):
     pausing for approval/input and resuming.
 -   [Branching](references/agents-branching.md): forking a conversation from a

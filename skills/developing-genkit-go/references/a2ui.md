@@ -21,7 +21,7 @@ changes.
 - [Serve the agent over HTTP](#serve-the-agent-over-http): Lines 122-173
 - [Custom catalogs](#custom-catalogs): Lines 175-234
 - [Security and the trust boundary](#security-and-the-trust-boundary): Lines 236-257
-- [How it works](#how-it-works): Lines 259-278
+- [How it works](#how-it-works): Lines 259-280
 
 ---
 
@@ -32,12 +32,12 @@ catalog capabilities into the prompt and rewrites the model's a2ui blocks into
 a2ui data parts on the stream. To actually render surfaces in a browser, use a
 JS client that talks to your Go agent over HTTP. The Go server and the JS client
 are wire-compatible (same `application/a2ui+json` data parts carrying v0.9
-`envelopes`, same catalog ids).
+envelopes under `data.messages`, same catalog ids).
 
 **No Flutter client for Go agents yet.** The Genkit Dart A2UI stack
-(`genkit_a2ui` 0.5+, `a2ui_flutter`) moved to A2UI v1.0 under `data.messages`
-and sends actions in that shape, which the Go plugin does not read. Do not
-point the Dart skill's Flutter client at a Go agent.
+(`genkit_a2ui` 0.5+, `a2ui_flutter`) uses A2UI v1.0 and sends actions in the
+v1.0 shape, whereas the Go plugin serves A2UI v0.9 (`DefaultVersion` is
+`"v0.9"`). Do not point the Dart skill's Flutter client at a Go agent.
 
 For the client half, refer to the A2UI reference in the Genkit **JS** skill (the
 `a2ui.md` reference in `developing-genkit-js`). Read its client sections and
@@ -260,7 +260,9 @@ emitted a2ui parts.
 
 A2UI rides on its own part channel: a Genkit `data` part with mime type
 `application/a2ui+json` (`a2uix.A2UIMimeType`) whose data is
-`{ "envelopes": [...] }`. On each model call, `&a2uix.Surfaces{}`:
+`{ "messages": [...] }` (as of v1.15.0; parts written by earlier versions using
+`{ "envelopes": [...] }` are still read so persisted sessions replay). On each
+model call, `&a2uix.Surfaces{}`:
 
 1. Sanitizes inbound a2ui parts (a surface action sent back as the next turn, or
    replayed history) into model-readable text, so a model that does not
