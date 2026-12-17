@@ -184,7 +184,7 @@ npm install -g genkit-cli
 # Or download, review, and run the user-local installer (verifies SHA-256, no sudo):
 # curl -fsSL https://cli.genkit.dev -o install_genkit.sh
 # less install_genkit.sh
-# bash install_genkit.sh
+# local=true bash install_genkit.sh
 ```
 
 **Primary pattern (default):** prefix `genkit start --` to your normal run
