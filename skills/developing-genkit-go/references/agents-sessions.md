@@ -11,13 +11,14 @@ snapshot chain carries conversation state forward. A store also enables
 (Interrupts work with or without a store — see
 [human-in-the-loop](agents-human-in-the-loop.md).)
 
-- [Pick a store](#pick-a-store): Lines 24-104
-- [Turns persist automatically](#turns-persist-automatically): Lines 106-116
-- [Resume a conversation](#resume-a-conversation): Lines 118-140
-- [Read a snapshot without running a turn](#read-a-snapshot-without-running-a-turn): Lines 142-160
-- [Typed session state](#typed-session-state): Lines 162-190
-- [Interrupts (human-in-the-loop)](#interrupts-human-in-the-loop): Lines 192-198
-- [Implementing a custom SessionStore](#implementing-a-custom-sessionstore): Lines 200-247
+- [Pick a store](#pick-a-store): Lines 25-105
+- [Turns persist automatically](#turns-persist-automatically): Lines 107-117
+- [Resume a conversation](#resume-a-conversation): Lines 119-141
+- [Read a snapshot without running a turn](#read-a-snapshot-without-running-a-turn): Lines 143-161
+- [Delete a session](#delete-a-session): Lines 163-191
+- [Typed session state](#typed-session-state): Lines 193-221
+- [Interrupts (human-in-the-loop)](#interrupts-human-in-the-loop): Lines 223-229
+- [Implementing a custom SessionStore](#implementing-a-custom-sessionstore): Lines 231-288
 
 ---
 
@@ -159,6 +160,36 @@ for _, m := range snap.State.Messages {
 latest, _ := logbookAgent.GetLatestSnapshot(ctx, sessionID)
 ```
 
+## Delete a session
+
+> Requires Genkit Go v1.15.0+.
+
+`Agent.DeleteSession` permanently removes every persisted snapshot of a session
+and returns `(removed bool, err error)`. It aborts any in-flight detached run
+first, is idempotent (missing sessions return `false, nil`), and leaves traces,
+logs, and durable streams untouched.
+
+```go
+removed, err := logbookAgent.DeleteSession(ctx, sessionID)
+if err != nil {
+	log.Fatal(err)
+}
+fmt.Println("deleted:", removed)
+```
+
+- **In-process API only:** no HTTP companion action or route is registered for
+  deletion (`AgentHandle.DeleteSession` works only on an in-process
+  `Agent.Handle()`). Put session deletion behind your own authorization.
+- **After deletion:** resuming by `sessionID` starts a fresh session; resuming
+  by a deleted `snapshotID` fails with `aix.ErrSnapshotNotFound`. A run still
+  executing when deleted stops persisting (`aix.ErrSessionDeleted`) rather than
+  failing or resurrecting the session.
+- **Store support:** implemented by `localstore.InMemorySessionStore`,
+  `localstore.FileSessionStore`, and `firebase/exp.FirestoreSessionStore`.
+  Returns `FAILED_PRECONDITION` on a client-managed agent or when the store
+  does not implement `aix.SessionDeleter` (for example, `PostgresSessionStore`
+  does not implement it yet), and `INVALID_ARGUMENT` when `sessionID` is empty.
+
 ## Typed session state
 
 Parameterize the store (and agent) with a struct to attach typed **custom
@@ -201,7 +232,8 @@ the exact pause point. They work with a store or with client-managed state
 
 For production, implement `aix.SessionStore` (which is `aix.SnapshotReader` +
 `aix.SnapshotWriter`) against your database. Add `aix.SnapshotSubscriber` to
-support [background/detach](agents-background.md) aborts.
+support [background/detach](agents-background.md) aborts and
+`aix.SessionDeleter` (v1.15.0+) to support `Agent.DeleteSession`.
 
 ```go
 type SnapshotReader[State any] interface {
@@ -223,18 +255,27 @@ type SnapshotWriter[State any] interface {
 type SnapshotSubscriber interface {
 	OnSnapshotStatusChange(ctx context.Context, snapshotID string) <-chan SnapshotStatus
 }
+
+// Optional (v1.15.0+): enables Agent.DeleteSession.
+type SessionDeleter interface {
+	DeleteSession(ctx context.Context, sessionID string) (bool, error)
+}
 ```
 
 Contract notes: preserve `SessionID` across rewrites (a row's session never
 changes); default an empty `Status` to `SnapshotStatusCompleted`; keep
 `CreatedAt`/`UpdatedAt` caller-managed (persist them verbatim, never stamp
-them);
-`GetLatestSnapshot` returns the greatest-`CreatedAt` row, ties broken by
-`SnapshotID`. See the `localstore` implementations for a reference.
+them); `GetLatestSnapshot` returns the greatest-`CreatedAt` row, ties broken by
+`SnapshotID`. When implementing `SessionDeleter`, reject writes that continue
+a deleted snapshot chain (deleted `ParentID` or rewrite of a deleted snapshot)
+with `aix.ErrSessionDeleted`, and notify `OnSnapshotStatusChange` subscribers
+with `SnapshotStatusAborted` before closing their channels. See the `localstore`
+implementations for a reference.
 
 **Prove it with the conformance suite** (v1.14.0+). `ai/exp/sessionstoretest`
-checks a store against the contract the agent runtime relies on; the bundled
-stores all run it:
+checks a store against the contract the agent runtime relies on (including
+optional `SnapshotMetadataReader`, `SnapshotSubscriber`, and `SessionDeleter`
+capabilities when implemented); the bundled stores all run it:
 
 ```go
 import "github.com/firebase/genkit/go/ai/exp/sessionstoretest"
