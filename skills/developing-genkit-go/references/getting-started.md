@@ -1,9 +1,9 @@
 # Getting Started
 
-- [Project Setup](#project-setup): Lines 10-27
-- [Initialization](#initialization): Lines 29-95
-- [Genkit CLI](#genkit-cli): Lines 97-144
-- [Import Paths](#import-paths): Lines 146-155
+- [Project Setup](#project-setup): Lines 10-30
+- [Initialization](#initialization): Lines 32-98
+- [Genkit CLI](#genkit-cli): Lines 100-147
+- [Import Paths](#import-paths): Lines 149-158
 
 ---
 
@@ -21,8 +21,11 @@ afterwards. The available plugins include:
 
 - `plugins/googlegenai` for Google AI and Vertex AI
 - `plugins/anthropic` for Anthropic Claude
-- `plugins/compat_oai` for OpenAI-compatible APIs (OpenAI, Groq, xAI, etc.)
+- `plugins/compat_oai` for OpenAI-compatible APIs (dedicated sub-plugins for
+  OpenAI, Mistral, Z.ai, xAI, DeepSeek, etc., plus a generic endpoint plugin)
 - `plugins/ollama` for local Ollama models
+- `plugins/systemone/exp` for System One decision models (`GoogleAI()`,
+  `TypeSafe()`, `OpenRouter()`, `Ollama()`, `WorkersAI()`)
 - `plugins/middleware` for the built-in middleware bundle (`Retry`, `Fallback`,
   `ToolApproval`, `Filesystem`, `Skills`)
 
